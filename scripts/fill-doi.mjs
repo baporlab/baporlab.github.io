@@ -14,7 +14,26 @@ export const normalizeDoi = (doi) =>
     .replace(/^doi:\s*/i, '')
     .trim();
 
-const clean = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntities = (s) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+    e[0] === '#'
+      ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
+      : (ENTITIES[e.toLowerCase()] ?? m),
+  );
+
+export const clean = (s) => decodeEntities(String(s ?? '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+
+// 가장 이른 날짜를 쓰되, 연도만 있는 날짜보다 월·일까지 있는 날짜를 우선합니다.
+const pickDate = (m) => {
+  const all = ['published-online', 'published-print', 'published', 'issued']
+    .map((k) => m[k]?.['date-parts']?.[0])
+    .filter((p) => p?.[0]);
+  const best = Math.max(0, ...all.map((p) => p.length));
+  const [y, mo = 1, d = 1] =
+    all.filter((p) => p.length === best).sort((a, b) => a[0] - b[0] || (a[1] ?? 1) - (b[1] ?? 1) || (a[2] ?? 1) - (b[2] ?? 1))[0] ?? [];
+  return y ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : undefined;
+};
 
 async function lookup(doi) {
   const res = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, {
@@ -22,13 +41,11 @@ async function lookup(doi) {
   });
   if (!res.ok) throw new Error(`Crossref ${res.status}`);
   const m = (await res.json()).message;
-  const parts = (m.published || m.issued || m['published-online'] || m['published-print'])?.['date-parts']?.[0] ?? [];
-  const [y, mo = 1, d = 1] = parts;
   return {
     title: clean(m.title?.[0]),
     authors: (m.author ?? []).map((a) => clean([a.given, a.family].filter(Boolean).join(' ') || a.name)).filter(Boolean),
     journal: clean(m['container-title']?.[0] || m.publisher),
-    date: y ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : undefined,
+    date: pickDate(m),
   };
 }
 
