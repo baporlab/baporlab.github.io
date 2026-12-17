@@ -1,5 +1,6 @@
 ---
 import { CATEGORY_LABEL, fmtDate, type FeedItem } from '../lib/data';
+import { langOf } from '../lib/seo.mjs';
 interface Props { items: FeedItem[]; compact?: boolean }
 const { items, compact = false } = Astro.props;
 ---
@@ -10,10 +11,10 @@ const { items, compact = false } = Astro.props;
         <time datetime={n.date.toISOString().slice(0, 10)}>{fmtDate(n.date)}</time>
         <span class="tag">{CATEGORY_LABEL[n.category]}</span>
       </div>
-      <div class="news-title">
+      <div class="news-title" lang={langOf(n.title)}>
         {n.link ? <a href={n.link} target="_blank" rel="noopener">{n.title}</a> : n.title}
       </div>
-      {!compact && n.html && <div class="news-body" set:html={n.html} />}
+      {!compact && n.html && <div class="news-body" lang={langOf(n.html)} set:html={n.html} />}
     </li>
   ))}
 </ul>

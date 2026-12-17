@@ -144,7 +144,7 @@ test('공고 없음: 문의 안내와 대표 이메일이 나오고, 마감 묶�
 test('기존 글: Join us 맨 위 안내 글과 주소(/vacancies/)가 그대로다', () => {
   for (const s of [site, empty]) {
     assert.ok(fs.existsSync(path.join(s.dist, 'vacancies/index.html')));
-    assert.match(s.page('/vacancies/'), /<h1>Join us<\/h1>\s*<div class="prose">/);
+    assert.match(s.page('/vacancies/'), /<h1[^>]*>Join us<\/h1>\s*<div class="prose"[^>]*>/);
   }
 });
 

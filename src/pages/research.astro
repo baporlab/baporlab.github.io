@@ -1,14 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
-import { getResearch } from '../lib/data';
+import { getResearch, getSettings } from '../lib/data';
+import { DEFAULT_SITE_NAME, describe, langOf } from '../lib/seo.mjs';
 const items = await getResearch();
+const { site } = await getSettings();
+const description = describe.research(site.name || DEFAULT_SITE_NAME, items.map((r) => r.title));
 ---
-<Base title="Research">
-  <h1>Research</h1>
+<Base title="Research" description={description}>
+  <h1 lang="en">Research</h1>
   <div class="research-grid">
     {items.map((r) => (
-      <figure>
+      <figure lang={langOf(r.title)}>
         {/* 글자가 들어 있는 그림이라 품질을 높게, 큰 화면·확대용으로 원본 크기까지 만듭니다. */}
         <Photo
           src={r.image}

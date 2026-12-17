@@ -58,14 +58,14 @@ test('뉴스: "홈 뉴스에 표시"를 끈 논문은 Publications에만 나오�
 test('뉴스: 새 소식이 홈 화면 맨 위에 올라온다', () => {
   const home = site.page('/');
   const box = home.slice(home.indexOf('class="news-box"'));
-  const first = textOf(box.match(/<div class="news-title">([\s\S]*?)<\/div>/)[1]);
+  const first = textOf(box.match(/<div class="news-title"[^>]*>([\s\S]*?)<\/div>/)[1]);
   assert.equal(first, 'ZZ 시험 논문 게재');
   assert.ok(textOf(box).includes('ZZ 시험 소식'));
 });
 
 test('뉴스: 링크가 없는 소식은 제목이 링크가 아니고, 본문 꾸밈이 적용된다', () => {
   const html = site.page('/news/');
-  assert.match(html, /<div class="news-title">\s*ZZ 시험 소식\s*<\/div>/);
+  assert.match(html, /<div class="news-title"[^>]*>\s*ZZ 시험 소식\s*<\/div>/);
   assert.match(html, /본문의 <strong>굵은 글씨<\/strong>/);
   assert.ok(textOf(html).includes('2099.01.01 수상'));
 });
@@ -75,5 +75,5 @@ test('구성원: 사진이 없으면 빈 자리 표시가 나오고, 직책의 /
   const card = html.slice(html.lastIndexOf('<div class="member"', html.indexOf('ZZ시험')), html.indexOf('ZZ시험'));
   assert.match(card, /class="photo placeholder"/);
   assert.match(html, /첫째 줄\s*<br>\s*둘째 줄/);
-  assert.match(html, /<h2 id="alumni">Alumni<\/h2>/, '졸업생이 생기면 Alumni 구분이 나타납니다');
+  assert.match(html, /<h2 id="alumni"[^>]*>Alumni<\/h2>/, '졸업생이 생기면 Alumni 구분이 나타납니다');
 });

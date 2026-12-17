@@ -119,6 +119,7 @@ src/content/
   settings/site.yml    사이트 이름, 연락처, Join us 맨 위 안내 글
 src/assets/images/     이미지 원본 (team / research / slider / logo / uploads). 관리 화면이 여기에 올립니다
 src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분, 모집 분야와 마감 판정, 이미지 주소)
+src/lib/seo.mjs        검색·공유 정보 (페이지별 설명 문구, sitemap·robots.txt, 구조화 데이터, 언어 표시)
 src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
@@ -159,6 +160,14 @@ npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보�
 - http://localhost:4321/admin/index.html (실제 관리 화면)에서는 로그인하지 않습니다. 로그인하면 실제 저장소의 `master`에 바로 저장되어 사이트에 배포됩니다.
 
 **모집 공고(Join us)의 마감 처리:** 사이트는 내용을 저장할 때만 새로 만들어지므로, 마감일이 지나도 페이지가 저절로 다시 만들어지지는 않습니다. 그래서 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 모집 중·마감을 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 그날(한국 시간) 기준으로 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `src/lib/rules.mjs`의 `isClosed`, `todayInKorea` 한곳에 있습니다. 스크립트를 끈 브라우저와 검색 엔진에는 마지막으로 빌드한 날 기준으로 보입니다.
+
+**검색·공유 정보:** 화면에는 보이지 않고 검색 엔진과 링크 미리보기(카카오톡, 슬랙 등)가 읽는 정보입니다. 문구와 규칙은 `src/lib/seo.mjs` 한 곳에 있고, 모든 페이지의 머리 부분(`src/layouts/Base.astro`)이 이것을 씁니다.
+
+- **sitemap과 robots.txt:** `/sitemap.xml`은 `src/pages/`의 페이지 파일에서 저절로 만들어집니다(`src/pages/sitemap.xml.ts`). 페이지를 더하면 함께 늘어나고, 404와 관리 화면(`/admin/`)은 들어가지 않습니다. `/robots.txt`는 sitemap 주소를 알립니다. 관리 화면은 robots.txt로 막지 않고 그 페이지의 `noindex` 표시로 검색에서 뺍니다(막으면 검색 엔진이 `noindex`를 읽지 못합니다).
+- **제목과 설명:** 제목은 `페이지 이름 · 사이트 이름`이고, 홈은 `사이트 이름 · 홈 화면의 큰 제목`입니다. 설명 문구는 `seo.mjs`의 `describe`에 있습니다. 홈은 소개 글의 앞 문장, Team은 구성원이 있는 구분, Research는 연구 그림 제목, Publications는 논문 수와 연도를 내용에서 읽어 만들기 때문에 관리 화면에서 내용을 바꾸면 함께 바뀝니다. 새 페이지를 만들면 `<Base title="…" description="…">`으로 넘겨 줍니다.
+- **공유 미리보기:** 그림은 연구실 로고 원본(`src/assets/images/logo/lab-logo.jpg`, 743x416) 한 장을 모든 페이지에 씁니다. 그림을 바꾸려면 이 파일을 바꾸면 됩니다(JPEG나 PNG, 가로 1200 세로 630 정도가 알맞습니다).
+- **구조화 데이터(JSON-LD):** 홈에는 연구실 정보(이름, 주소, 이메일, 로고)와 사이트 이름, Publications에는 화면에 보이는 논문 목록(제목, 저자, 학술지, 연도, DOI)을 싣습니다. 내용 파일의 값만 쓰고 빈 칸은 싣지 않습니다. 논문을 올리면 저절로 늘어납니다.
+- **언어 표시:** 페이지 전체는 한국어(`lang="ko"`)입니다. 소개 글, 소식, 모집 공고, 안내 문구가 한국어이기 때문입니다. 영어로만 된 부분(메뉴, 논문, 직책 등)에는 `lang="en"`을 붙입니다. 내용은 관리 화면에서 바뀌므로 한글이 있는지 보고 정합니다(`langOf`).
 
 **검사** (코드를 고친 뒤 올리기 전에)
 
@@ -201,6 +210,7 @@ npm run test:live                             # 지금 실제 내용으로 확�
 | `git-hook.test.mjs` | 푸시 전 자동 점검 |
 | `openings.test.mjs` | 모집 공고: 모집 중·마감·상시·비공개·공고 없음, 마감 판정 |
 | `dev-admin.test.mjs` | 개발용 관리 화면: GitHub에 닿지 않는지, 배포본에 안 들어가는지 |
+| `seo.test.mjs` | 검색·공유 정보: sitemap, robots.txt, 페이지별 제목·설명, 공유 미리보기, 구조화 데이터, 언어 표시 |
 | `live/pages.test.mjs` | 실제 내용으로 만든 페이지: 내용 파일에 적은 것이 나오는지, 링크·이미지가 깨지지 않았는지 |
 | `live/content.test.mjs` | 실제 내용이 틀과 빌드 전 검사를 통과하는지 |
 

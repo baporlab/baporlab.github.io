@@ -98,7 +98,7 @@ test('홈: 슬라이드 사진이 설정한 만큼 나오고, 첫 장만 먼저 
 test('홈: 최신 소식이 정해진 개수만큼 최신순으로 나온다', () => {
   const html = site.page('/');
   const box = html.slice(html.indexOf('class="news-box"'));
-  const titles = [...box.matchAll(/<div class="news-title">([\s\S]*?)<\/div>/g)].map((m) => textOf(m[1]));
+  const titles = [...box.matchAll(/<div class="news-title"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => textOf(m[1]));
   const expected = feed.slice(0, HOME_NEWS_COUNT);
   assert.equal(titles.length, expected.length);
   const dates = [...box.matchAll(/<time datetime="([^"]+)"/g)].map((m) => m[1]);
@@ -114,7 +114,7 @@ test('논문: 제목이 있는 논문이 모두 나오고, 개수 표시와 DOI 
   const text = textOf(html);
   const shown = publications.filter((p) => p.title);
   assert.equal(Number(html.match(/class="pub-count">\((\d+)\)/)?.[1] ?? 0), shown.length);
-  assert.equal([...html.matchAll(/<li class="pub">/g)].length, shown.length);
+  assert.equal([...html.matchAll(/<li class="pub"[ >]/g)].length, shown.length);
   const links = tags(html, 'a').map((a) => a.href);
   for (const p of shown) {
     assert.ok(text.includes(squash(p.title)), `논문 제목이 없습니다: ${p.title}`);
@@ -133,14 +133,14 @@ test('논문: 연도별로 묶이고, 위쪽 연도 버튼이 그 연도 제목�
   for (const y of years) {
     assert.ok(tags(html, 'a').some((a) => a.href === `#y${y}`), `${y}년 버튼이 없습니다`);
     const section = html.slice(html.indexOf(`id="y${y}"`), html.indexOf('</section>', html.indexOf(`id="y${y}"`)));
-    assert.equal([...section.matchAll(/<li class="pub">/g)].length, dated.filter((p) => p.date.getUTCFullYear() === y).length, `${y}년 논문 수`);
+    assert.equal([...section.matchAll(/<li class="pub"[ >]/g)].length, dated.filter((p) => p.date.getUTCFullYear() === y).length, `${y}년 논문 수`);
   }
 });
 
 test('뉴스: 직접 쓴 뉴스와 "홈 뉴스에 표시"를 켠 논문이 모두 나온다', () => {
   const html = site.page('/news/');
   const text = textOf(html);
-  assert.equal([...html.matchAll(/<div class="news-title">/g)].length, feed.length);
+  assert.equal([...html.matchAll(/<div class="news-title"[ >]/g)].length, feed.length);
   for (const n of feed) assert.ok(text.includes(squash(n.title)), `뉴스 제목이 없습니다: ${n.title}`);
   const links = tags(html, 'a').map((a) => a.href);
   for (const n of news) {
@@ -159,12 +159,12 @@ test('뉴스: 날짜가 최신순이고 연도별 제목이 있다', () => {
 
 test('구성원: 모든 구성원이 자기 구분 아래에 표시 순서대로 나온다', () => {
   const html = site.page('/team/');
-  const sections = Object.fromEntries([...html.matchAll(/<h2 id="(\w+)">([^<]*)<\/h2>([\s\S]*?)<\/section>/g)].map((m) => [m[1], { label: m[2], html: m[3] }]));
+  const sections = Object.fromEntries([...html.matchAll(/<h2 id="(\w+)"[^>]*>([^<]*)<\/h2>([\s\S]*?)<\/section>/g)].map((m) => [m[1], { label: m[2], html: m[3] }]));
   const used = MEMBER_GROUPS.filter((g) => members.some((m) => m.group === g.key));
   assert.deepEqual(Object.keys(sections), used.map((g) => g.key), '구분의 순서나 종류가 다릅니다');
   for (const g of used) {
     assert.equal(sections[g.key].label, g.label);
-    const names = [...sections[g.key].html.matchAll(/<div class="name">([^<]*)<\/div>/g)].map((m) => textOf(m[1]));
+    const names = [...sections[g.key].html.matchAll(/<div class="name"[^>]*>([^<]*)<\/div>/g)].map((m) => textOf(m[1]));
     const expected = members.filter((m) => m.group === g.key).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ko')).map((m) => squash(m.name));
     assert.deepEqual(names, expected, `${g.label} 목록`);
   }
@@ -284,4 +284,33 @@ test('관리 화면: /admin 과 설정 파일이 사이트에 함께 실린다',
 
 test('예전 주소: /allnews.html 은 News 페이지로 넘어간다', () => {
   assert.match(site.page('/allnews.html'), /url=\/news\//);
+});
+
+// ───────── 검색·공유 정보 (자세한 검사는 tests/seo.test.mjs) ─────────
+
+const meta = (html, key) => tags(html, 'meta').find((m) => m.name === key || m.property === key)?.content;
+
+test('검색·공유: sitemap에 메뉴의 모든 페이지가 있고, 페이지마다 다른 설명과 미리보기 정보가 있다', () => {
+  const xml = fs.readFileSync(path.join(site.dist, 'sitemap.xml'), 'utf8');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  assert.deepEqual([...locs].sort(), [...PAGES].sort());
+  assert.match(fs.readFileSync(path.join(site.dist, 'robots.txt'), 'utf8'), /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);
+  const descriptions = PAGES.map((url) => meta(site.page(url), 'description'));
+  assert.equal(new Set(descriptions).size, PAGES.length, '페이지마다 설명이 달라야 합니다');
+  for (const url of PAGES) {
+    const html = site.page(url);
+    for (const key of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card']) assert.ok(meta(html, key), `${url}: ${key} 가 없습니다`);
+    assert.ok(pageFile(site.dist, new URL(meta(html, 'og:image')).pathname), `${url}: 미리보기 그림 파일이 없습니다`);
+  }
+});
+
+test('검색·공유: 구조화 데이터의 문법이 맞고, 논문 수가 화면에 보이는 논문 수와 같다', () => {
+  const read = (url) => [...site.page(url).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.ok(read('/').some((d) => d['@type'] === 'ResearchOrganization'));
+  const list = read('/publications/')[0].mainEntity;
+  const shown = publications.filter((p) => p.title);
+  assert.equal(list.numberOfItems, shown.length);
+  assert.equal(list.itemListElement?.length ?? 0, shown.length);
+  const names = new Set((list.itemListElement ?? []).map((e) => squash(e.item.name)));
+  for (const p of shown) assert.ok(names.has(squash(p.title)), `구조화 데이터에 없는 논문: ${p.title}`);
 });
