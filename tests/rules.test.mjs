@@ -1,7 +1,19 @@
 // 기능: 함께 쓰는 규칙(src/lib/rules.mjs) — DOI 정리, 뉴스 분류, 구성원 구분
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, MEMBER_GROUPS, doiKey, doiUrl, isDoi, normalizeDoi } from '../src/lib/rules.mjs';
+import {
+  CATEGORY_LABEL,
+  DEFAULT_CATEGORY,
+  MEMBER_GROUPS,
+  OPTIMIZABLE_IMAGE,
+  WEB_IMAGE,
+  doiKey,
+  doiUrl,
+  imageFile,
+  isDoi,
+  normalizeDoi,
+  usableWidths,
+} from '../src/lib/rules.mjs';
 
 test('DOI 정리: 주소와 doi: 머리말을 떼고 대소문자는 그대로 둔다', () => {
   assert.equal(normalizeDoi('https://doi.org/10.1007/S10877-026-01427-x'), '10.1007/S10877-026-01427-x');
@@ -36,4 +48,29 @@ test('구성원 구분: 값이 겹치지 않고 모두 화면 이름이 있다',
   const keys = MEMBER_GROUPS.map((g) => g.key);
   assert.equal(new Set(keys).size, keys.length);
   for (const g of MEMBER_GROUPS) assert.ok(g.label.length > 0, g.key);
+});
+
+test('이미지 주소: 내용 파일의 /images/… 주소를 src/assets/images/ 아래 파일로 바꾼다', () => {
+  assert.equal(imageFile('/images/team/kim.jpg'), 'src/assets/images/team/kim.jpg');
+  assert.equal(imageFile('/images/uploads/a%20b.png'), 'src/assets/images/uploads/a b.png');
+  assert.equal(imageFile('/images/team/%EA%B9%80.jpg'), 'src/assets/images/team/김.jpg');
+});
+
+test('이미지 주소: 외부 주소나 다른 경로는 바꾸지 않는다', () => {
+  for (const url of ['https://example.org/a.jpg', '/other/a.jpg', 'images/a.jpg', '', undefined]) assert.equal(imageFile(url), undefined, String(url));
+});
+
+test('이미지 형식: 사진 파일은 대소문자와 관계없이 작게 만들 대상이고, svg는 그대로 내보낸다', () => {
+  for (const f of ['a.jpg', 'a.JPG', 'a.jpeg', 'a.PNG', 'a.webp', 'a.gif']) assert.ok(OPTIMIZABLE_IMAGE.test(f), f);
+  assert.equal(OPTIMIZABLE_IMAGE.test('a.svg'), false);
+  assert.ok(WEB_IMAGE.test('a.svg'));
+  assert.equal(WEB_IMAGE.test('IMG_0001.HEIC'), false, '아이폰 HEIC는 브라우저가 못 보여 주는 형식입니다');
+});
+
+test('이미지 너비: 원본보다 크게 늘리지 않고, 원본이 작으면 원본 크기까지만 만든다', () => {
+  assert.deepEqual(usableWidths([480, 800, 1200, 1600], 3300), [480, 800, 1200, 1600]);
+  assert.deepEqual(usableWidths([480, 800, 1200, 1600], 1440), [480, 800, 1200, 1440]);
+  assert.deepEqual(usableWidths([480, 800, 1200], 665), [480, 665]);
+  assert.deepEqual(usableWidths([200, 400, 600, 800], 100), [100]);
+  assert.deepEqual(usableWidths([800, 1600], 800), [800]);
 });

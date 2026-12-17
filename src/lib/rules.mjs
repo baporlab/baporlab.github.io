@@ -57,3 +57,37 @@ export const MEMBER_GROUPS = /** @type {const} */ ([
 
 /** 구성원·연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
 export const DEFAULT_ORDER = 500;
+
+// ───────── 이미지 ─────────
+
+/** 내용 파일에는 이미지를 "/images/team/kim.jpg"처럼 적습니다(관리 화면이 이렇게 저장합니다). */
+export const IMAGE_URL_PREFIX = '/images/';
+/** 실제 파일은 이 폴더에 있습니다. 여기 있는 이미지는 빌드할 때 화면 크기에 맞는 작은 파일로 만들어집니다. */
+export const IMAGE_DIR = 'src/assets/images/';
+/** 작게 만들 수 있는 형식. 그 밖의 형식(svg 등)은 올린 그대로 내보냅니다. */
+export const OPTIMIZABLE_IMAGE = /\.(jpe?g|png|webp|avif|gif|tiff?)$/i;
+/** 브라우저가 대부분 보여 주는 형식 */
+export const WEB_IMAGE = /\.(jpe?g|png|webp|avif|gif|svg)$/i;
+
+/** "/images/team/kim.jpg" → "src/assets/images/team/kim.jpg". 다른 주소(외부 주소 등)면 undefined */
+export function imageFile(/** @type {unknown} */ url) {
+  if (typeof url !== 'string' || !url.startsWith(IMAGE_URL_PREFIX)) return undefined;
+  let rest = url.slice(IMAGE_URL_PREFIX.length);
+  try {
+    rest = decodeURI(rest);
+  } catch {
+    // 잘못된 % 표기는 그대로 둡니다.
+  }
+  return IMAGE_DIR + rest;
+}
+
+/**
+ * 만들 이미지 너비 목록. 원본보다 크게 늘리지는 않습니다.
+ * 예) 원하는 너비 [480, 800, 1200], 원본 665 → [480, 665]
+ * @param {number[]} wanted
+ * @param {number} original
+ */
+export function usableWidths(wanted, original) {
+  const max = Math.min(original, Math.max(...wanted));
+  return [...new Set([...wanted.filter((w) => w < max), max])].sort((a, b) => a - b);
+}

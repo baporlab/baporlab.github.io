@@ -3,12 +3,12 @@
 // 막는 것(오류, 사이트를 갱신하지 않음): 그대로 내보내면 페이지가 깨지거나 빌드가 실패하는 것
 //   - 파일 형식 오류, DOI 없음·형식 틀림·중복, 이름·제목·날짜 없음, 없는 이미지 파일
 // 알리기만 하는 것(경고, 사이트는 갱신함): 페이지는 만들어지지만 한 번 확인이 필요한 것
-//   - 제목이 아직 없는 논문, 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성)
+//   - 제목이 아직 없는 논문, 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성), 브라우저가 못 보여 줄 수 있는 이미지 형식
 // 새 검사를 더할 때: 관리 화면에서 저장할 수 있는 내용을 막게 된다면 오류가 아니라 경고로 둡니다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { doiKey, isDoi } from '../src/lib/rules.mjs';
+import { WEB_IMAGE, doiKey, imageFile, isDoi } from '../src/lib/rules.mjs';
 import { addSummary, annotate, cell } from './report.mjs';
 
 const errors = [];
@@ -51,7 +51,15 @@ function load(dir, exts = /\.ya?ml$/) {
   });
 }
 
-const imageExists = (url) => !url || /^https?:/.test(url) || fs.existsSync(path.join('public', decodeURI(url)));
+// 이미지는 src/assets/images/ 에 있습니다("/images/…"로 적음). 그 밖의 주소는 public/ 에서 찾습니다.
+const imageExists = (url) =>
+  !url || /^https?:/.test(url) || [imageFile(url), path.join('public', decodeURI(url))].some((p) => p && fs.existsSync(p));
+// 브라우저가 못 보여 줄 수 있는 형식(예: 아이폰의 HEIC)은 경고합니다.
+function warnImageType(file, url) {
+  if (url && !/^https?:/.test(url) && !WEB_IMAGE.test(url)) {
+    warnings.push(`${file}: 이 이미지 형식은 화면에 안 보일 수 있습니다 (${url}). JPG나 PNG로 바꿔 올려 주세요.`);
+  }
+}
 
 // 논문: 중복 DOI
 const seen = new Map();
@@ -68,17 +76,22 @@ for (const { file, data } of load('src/content/publications')) {
 for (const { file, data } of load('src/content/members')) {
   if (!data.name) errors.push(`${file}: 이름이 비어 있습니다.`);
   if (!imageExists(data.photo)) errors.push(`${file}: 사진 파일을 찾을 수 없습니다 (${data.photo}).`);
+  warnImageType(file, data.photo);
   if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
 }
 
 // 연구 이미지
 for (const { file, data } of load('src/content/research')) {
   if (!imageExists(data.image)) errors.push(`${file}: 이미지 파일을 찾을 수 없습니다 (${data.image}).`);
+  warnImageType(file, data.image);
 }
 
 // 홈 슬라이드
 for (const { file, data } of load('src/content/settings')) {
-  for (const s of data.slides ?? []) if (!imageExists(s.image)) errors.push(`${file}: 슬라이드 이미지를 찾을 수 없습니다 (${s.image}).`);
+  for (const s of data.slides ?? []) {
+    if (!imageExists(s.image)) errors.push(`${file}: 슬라이드 이미지를 찾을 수 없습니다 (${s.image}).`);
+    warnImageType(file, s.image);
+  }
   if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
 }
 

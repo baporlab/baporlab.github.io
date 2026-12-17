@@ -107,7 +107,9 @@ src/content/
   research/*.yml       연구 이미지
   settings/home.yml    홈 화면 (슬라이드, 소개글)
   settings/site.yml    사이트 이름, 연락처, 채용 안내
-public/images/         이미지 (team / research / slider / uploads)
+src/assets/images/     이미지 원본 (team / research / slider / logo / uploads). 관리 화면이 여기에 올립니다
+src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분, 이미지 주소)
+src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
 scripts/check-content.mjs  중복 DOI, 사진 누락 등 입력 오류 검사 (빌드 전에 실행)
@@ -115,6 +117,8 @@ tests/                     위 두 스크립트의 테스트 (Node 내장 테스
 eslint.config.mjs          코드 검사(ESLint) 설정
 .nvmrc                     개발·배포에 쓰는 Node.js 버전
 ```
+
+**이미지:** 원본은 `src/assets/images/`에 두고 지우거나 줄이지 않습니다. 내용 파일에는 `/images/team/kim.jpg`처럼 적고(관리 화면이 이렇게 저장), 빌드할 때 화면 크기에 맞는 WebP 파일을 만들어 씁니다([src/components/Photo.astro](src/components/Photo.astro), [src/lib/images.ts](src/lib/images.ts)). 새 사진을 올리면 다음 빌드에서 저절로 처리됩니다. 페이지에 이미지를 넣을 때는 `<img>` 대신 `<Photo>`를 씁니다.
 
 **Node.js 버전:** 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. 최소 버전은 22.23.4입니다(`package.json`의 `engines`).
 

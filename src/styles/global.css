@@ -25,7 +25,8 @@ body {
   overflow-wrap: anywhere;
 }
 
-img { max-width: 100%; display: block; }
+/* 이미지에 width·height 속성이 있어도 비율대로 줄어들게 height: auto를 둡니다. */
+img { max-width: 100%; height: auto; display: block; }
 
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }

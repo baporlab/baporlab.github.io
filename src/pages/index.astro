@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import NewsList from '../components/NewsList.astro';
+import Photo from '../components/Photo.astro';
 import { getSettings, getNewsFeed, md } from '../lib/data';
 
 const { home } = await getSettings();
@@ -12,7 +13,16 @@ const news = (await getNewsFeed()).slice(0, 8);
     <section>
       {slides.length > 0 && (
         <div class="slider" data-slider>
-          {slides.map((s, i) => <img src={s.image} alt={`연구실 사진 ${i + 1}`} class={i === 0 ? 'on' : undefined} loading={i === 0 ? 'eager' : 'lazy'} />)}
+          {slides.map((s, i) => (
+            <Photo
+              src={s.image}
+              alt={`연구실 사진 ${i + 1}`}
+              class={i === 0 ? 'on' : undefined}
+              priority={i === 0}
+              widths={[480, 800, 1200, 1600]}
+              sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1120px) calc(66.7vw - 54px), 694px"
+            />
+          ))}
           {slides.length > 1 && (
             <>
               <button class="prev" type="button" aria-label="이전 사진">‹</button>

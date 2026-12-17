@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { schemas, shapes } from '../src/content.schemas.ts';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, MEMBER_GROUPS, PUBLICATION_FIELDS, isDoi } from '../src/lib/rules.mjs';
-import { cmsCollection as collection, cmsField as field } from './helpers.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, IMAGE_DIR, MEMBER_GROUPS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
+import { cms, cmsCollection as collection, cmsField as field } from './helpers.mjs';
 
 const values = (f) => f.options.map((o) => o.value);
 
@@ -94,5 +94,29 @@ test('관리 화면: 비워도 되는 칸을 모두 빈 글자로 저장해도 �
     const name = form.name.replace('settings/', '');
     const r = schemas[name].safeParse(saved);
     assert.ok(r.success, `${form.name}: ${r.error?.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+  }
+});
+
+// ───────── 이미지를 올리는 폴더 ─────────
+
+/** 설정 어디에 있든 media_folder / public_folder 짝을 모두 찾습니다. */
+function mediaPairs(node, where = 'config.yml', out = []) {
+  if (Array.isArray(node)) node.forEach((n, i) => mediaPairs(n, `${where}[${n?.name ?? i}]`, out));
+  else if (node && typeof node === 'object') {
+    if ('media_folder' in node || 'public_folder' in node) out.push({ where, media: node.media_folder, pub: node.public_folder });
+    for (const [k, v] of Object.entries(node)) if (typeof v === 'object') mediaPairs(v, `${where}.${k}`, out);
+  }
+  return out;
+}
+
+test('관리 화면: 이미지를 올리는 폴더가 모두 src/assets/images/ 아래이고, 내용 파일에 적히는 주소와 짝이 맞는다', () => {
+  const pairs = mediaPairs(cms);
+  assert.ok(pairs.length >= 4, '이미지 폴더 설정을 찾지 못했습니다');
+  for (const { where, media, pub } of pairs) {
+    assert.ok(media && pub, `${where}: media_folder와 public_folder를 함께 적어야 합니다`);
+    const folder = media.replace(/^\//, '');
+    assert.ok(folder.startsWith(IMAGE_DIR), `${where}: ${media} 는 ${IMAGE_DIR} 아래가 아닙니다. 여기 올린 사진은 작게 만들어지지 않고 사이트에도 안 나옵니다`);
+    // 관리 화면이 적는 주소(public_folder/파일)를 사이트가 파일로 바꿨을 때, 관리 화면이 저장한 위치(media_folder/파일)여야 합니다.
+    assert.equal(imageFile(`${pub}/photo.jpg`), `${folder}/photo.jpg`, `${where}: ${pub} ↔ ${media} 짝이 맞지 않습니다`);
   }
 });

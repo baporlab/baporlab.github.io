@@ -13,9 +13,9 @@ const GOOD = {
   'src/content/research/r.yml': 'title: R\nimage: /images/research/r.png\n',
   'src/content/settings/home.yml': 'slides:\n  - image: /images/slider/s.png\n',
   'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2026-01-01\n---\n\n본문\n',
-  'public/images/team/kim.jpg': '',
-  'public/images/research/r.png': '',
-  'public/images/slider/s.png': '',
+  'src/assets/images/team/kim.jpg': '',
+  'src/assets/images/research/r.png': '',
+  'src/assets/images/slider/s.png': '',
 };
 
 /** GOOD에 changes를 덮어쓴 가짜 사이트에서 검사를 돌립니다. actions: true면 GitHub Actions 안인 것처럼 돌립니다. */
@@ -59,7 +59,7 @@ test('제목이 아직 없는 논문은 경고만 하고 통과한다', () => {
 
 test('구성원 이름이 없거나 사진 파일이 없으면 막는다', () => {
   assert.match(check({ 'src/content/members/kim.yml': 'group: researcher\n' }).err, /이름이 비어 있습니다/);
-  const r = check({ 'public/images/team/kim.jpg': null });
+  const r = check({ 'src/assets/images/team/kim.jpg': null });
   assert.equal(r.code, 1);
   assert.match(r.err, /사진 파일을 찾을 수 없습니다/);
 });
@@ -70,8 +70,8 @@ test('사진이 없는 구성원과 외부 주소 사진은 통과한다', () =>
 });
 
 test('연구 이미지나 슬라이드 이미지 파일이 없으면 막는다', () => {
-  assert.match(check({ 'public/images/research/r.png': null }).err, /이미지 파일을 찾을 수 없습니다/);
-  assert.match(check({ 'public/images/slider/s.png': null }).err, /슬라이드 이미지를 찾을 수 없습니다/);
+  assert.match(check({ 'src/assets/images/research/r.png': null }).err, /이미지 파일을 찾을 수 없습니다/);
+  assert.match(check({ 'src/assets/images/slider/s.png': null }).err, /슬라이드 이미지를 찾을 수 없습니다/);
 });
 
 test('뉴스 제목이나 날짜가 없으면 막는다', () => {
@@ -144,7 +144,7 @@ test('Actions: 제목 없는 논문은 노란 알림과 요약에 남고 배포�
 });
 
 test('Actions: 오류는 빨간 알림과 요약에 남고 배포를 막는다', () => {
-  const r = check({ 'public/images/team/kim.jpg': null }, { actions: true });
+  const r = check({ 'src/assets/images/team/kim.jpg': null }, { actions: true });
   assert.equal(r.code, 1);
   assert.match(r.out, /^::error title=입력 내용 오류::.*사진 파일을 찾을 수 없습니다/m);
   assert.match(r.summary, /사이트를 갱신하지 않았습니다/);
@@ -160,4 +160,21 @@ test('Actions: 문제가 없으면 알림도 요약도 남기지 않는다', () 
 test('로컬 실행에서는 알림 문법(::warning)을 찍지 않는다', () => {
   const r = check({ 'src/content/publications/a.yml': 'doi: 10.1234/a\n' });
   assert.doesNotMatch(r.out, /::warning/);
+});
+
+// ───────── 이미지 위치와 형식 ─────────
+
+test('이미지: 예전 위치(public/)에 있는 파일과 외부 주소도 찾은 것으로 본다', () => {
+  const r = check({ 'src/assets/images/team/kim.jpg': null, 'public/images/team/kim.jpg': '' });
+  assert.equal(r.code, 0, r.err);
+});
+
+test('이미지: 브라우저가 못 보여 줄 수 있는 형식(HEIC 등)은 경고만 하고 통과한다', () => {
+  const r = check({
+    'src/content/members/kim.yml': 'name: 김\ngroup: researcher\nphoto: /images/team/IMG_0001.HEIC\n',
+    'src/assets/images/team/IMG_0001.HEIC': '',
+  });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /이 이미지 형식은 화면에 안 보일 수 있습니다/);
+  assert.doesNotMatch(check().err, /이미지 형식/);
 });

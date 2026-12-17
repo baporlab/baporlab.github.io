@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
 import { getMembers, GROUPS } from '../lib/data';
 const members = await getMembers();
 ---
@@ -14,7 +15,7 @@ const members = await getMembers();
           {list.map((m) => (
             <div class="member">
               {m.photo
-                ? <img class="photo" src={m.photo} alt={m.name} loading="lazy" />
+                ? <Photo class="photo" src={m.photo} alt={m.name} widths={[200, 400, 600, 800]} sizes="(max-width: 403px) calc(100vw - 40px), 270px" />
                 : <div class="photo placeholder" aria-hidden="true">👤</div>}
               <div class="name">{m.name}</div>
               <div class="role">{m.role.split('/').map((r, i) => <>{i > 0 && <br />}{r.trim()}</>)}</div>

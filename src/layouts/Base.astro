@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/images/logo/lab-logo.jpg';
 import '../styles/global.css';
 import { getSettings } from '../lib/data';
 
@@ -59,7 +61,7 @@ const isActive = (href: string) => {
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
-          <img src="/images/logo/lab-logo.jpg" alt={`${siteName} logo`} class="footer-logo" />
+          <Image src={logo} alt={`${siteName} logo`} class="footer-logo" widths={[180, 360]} width={360} sizes="180px" loading="lazy" decoding="async" />
           <p class="muted">© {new Date().getFullYear()} {siteName}</p>
         </div>
         <div>

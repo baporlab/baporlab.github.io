@@ -20,7 +20,10 @@ site_url: https://baporlab.github.io
 display_url: https://baporlab.github.io
 logo_url: /images/favicon.ico
 
-media_folder: public/images/uploads
+# 이미지는 src/assets/images/ 아래에 저장하고, 내용 파일에는 /images/… 로 적습니다.
+# 이 폴더의 이미지는 빌드할 때 화면 크기에 맞는 작은 파일로 만들어집니다(src/lib/images.ts).
+# 폴더를 바꾸면 아래 public_folder와 짝이 맞아야 합니다(tests/cms-config.test.mjs가 검사).
+media_folder: src/assets/images/uploads
 public_folder: /images/uploads
 
 collections:
@@ -145,7 +148,7 @@ collections:
     slug: "{{uuid_short}}"
     identifier_field: name
     summary: "{{name}} · {{role}}"
-    media_folder: /public/images/team
+    media_folder: /src/assets/images/team
     public_folder: /images/team
     sortable_fields:
       fields: [order, name, group]
@@ -199,7 +202,7 @@ collections:
     slug: "{{uuid_short}}"
     identifier_field: title
     summary: "{{order}} · {{title}}"
-    media_folder: /public/images/research
+    media_folder: /src/assets/images/research
     public_folder: /images/research
     sortable_fields:
       fields: [order, title]
@@ -239,7 +242,7 @@ collections:
               - name: image
                 label: 사진
                 widget: image
-                media_folder: /public/images/slider
+                media_folder: /src/assets/images/slider
                 public_folder: /images/slider
           - name: headline
             label: 연구실 이름 (영문)
