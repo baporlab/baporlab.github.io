@@ -18,7 +18,7 @@ https://baporlab.github.io
 
 > 관리 화면의 버튼은 영어로 나옵니다. 자주 쓰는 버튼: **New**(새로 만들기), **Save**(저장), **Delete**(삭제)
 
-### 논문 추가 ⭐ 가장 자주 하는 일
+### 논문 추가 (가장 자주 하는 일)
 1. 왼쪽 메뉴 **논문**에서 **New**를 누릅니다.
 2. **DOI** 칸에 DOI를 넣습니다. 예: `10.1007/s10877-026-01427-x`
    - `https://doi.org/...` 주소를 통째로 붙여넣어도 됩니다.
@@ -108,21 +108,40 @@ public/images/         이미지 (team / research / slider / uploads)
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
 scripts/check-content.mjs  중복 DOI, 사진 누락 등 입력 오류 검사 (빌드 전에 실행)
+tests/                     위 두 스크립트의 테스트 (Node 내장 테스트 러너)
+eslint.config.mjs          코드 검사(ESLint) 설정
+.nvmrc                     개발·배포에 쓰는 Node.js 버전
 ```
 
-**로컬 실행** (Node.js 22.23.4 이상 필요)
+**Node.js 버전:** 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. 최소 버전은 22.23.4입니다(`package.json`의 `engines`).
+
+**로컬 실행**
 
 ```bash
-npm install
-npm run dev        # http://localhost:4321
+npm ci             # package-lock.json 그대로 설치
+npm run dev        # http://localhost:4321 (관리 화면은 /admin/index.html)
 npm run fill-doi   # DOI 자동 입력만 실행
-npm run build      # 검사 + 빌드 (dist/)
+npm run build      # 콘텐츠 검사 + 빌드 (dist/)
+npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보기
 ```
 
-`master`에 push하면 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)이 다음 순서로 실행됩니다.
+로컬 관리 화면에서는 로그인·저장하지 않습니다. 관리 화면은 실제 저장소의 `master`에 바로 저장하도록 설정되어 있습니다. 로컬에서는 파일을 직접 고쳐 확인합니다.
+
+**검사** (코드를 고친 뒤 올리기 전에)
+
+```bash
+npm run verify     # 아래 네 가지를 차례로 실행
+npm run lint       # 코드 검사 (ESLint)
+npm run typecheck  # 타입 검사 (astro check)
+npm test           # scripts/ 테스트
+npm run build      # 콘텐츠 검사 + 빌드
+```
+
+`master`에 push하면 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)이 다음 순서로 실행됩니다. PR에서는 4번까지만 실행해 확인합니다.
 1. DOI 자동 입력, 결과가 있으면 커밋
 2. 콘텐츠 검사
 3. 빌드
-4. GitHub Pages 배포
+4. 코드 검사 (lint, 타입, 테스트)
+5. GitHub Pages 배포
 
 검사에 실패하면 배포되지 않고 기존 사이트가 유지됩니다.

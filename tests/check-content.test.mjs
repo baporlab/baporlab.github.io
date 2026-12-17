@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ROOT, makeSite, removeSite, runNode } from './helpers.mjs';
+
+const SCRIPT = path.join(ROOT, 'scripts/check-content.mjs');
+
+// 문제가 없는 가장 작은 사이트 내용. 각 테스트가 여기에 한 가지만 바꿔 넣는다.
+const GOOD = {
+  'src/content/publications/a.yml': 'doi: 10.1234/a\ntitle: A\n',
+  'src/content/members/kim.yml': 'name: 김\ngroup: researcher\nphoto: /images/team/kim.jpg\n',
+  'src/content/research/r.yml': 'title: R\nimage: /images/research/r.png\n',
+  'src/content/settings/home.yml': 'slides:\n  - image: /images/slider/s.png\n',
+  'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2026-01-01\n---\n\n본문\n',
+  'public/images/team/kim.jpg': '',
+  'public/images/research/r.png': '',
+  'public/images/slider/s.png': '',
+};
+
+function check(changes = {}) {
+  const files = { ...GOOD, ...changes };
+  for (const [k, v] of Object.entries(files)) if (v === null) delete files[k];
+  const dir = makeSite(files);
+  try {
+    return runNode([SCRIPT], dir);
+  } finally {
+    removeSite(dir);
+  }
+}
+
+test('문제가 없으면 통과한다', () => {
+  const r = check();
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /콘텐츠 검사 통과/);
+});
+
+test('같은 DOI가 두 번 있으면 막는다 (주소 형태와 대소문자가 달라도)', () => {
+  const r = check({ 'src/content/publications/b.yml': 'doi: https://doi.org/10.1234/A\ntitle: B\n' });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /같은 DOI\(10\.1234\/a\)가 두 번 등록/);
+});
+
+test('DOI가 비었거나 형식이 틀리면 막는다', () => {
+  assert.match(check({ 'src/content/publications/a.yml': 'title: A\n' }).err, /DOI가 비어 있습니다/);
+  const r = check({ 'src/content/publications/a.yml': 'doi: abc/def\ntitle: A\n' });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /DOI 형식이 올바르지 않습니다/);
+});
+
+test('제목이 아직 없는 논문은 경고만 하고 통과한다', () => {
+  const r = check({ 'src/content/publications/a.yml': 'doi: 10.1234/a\n' });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /제목이 아직 없습니다/);
+});
+
+test('구성원 이름이 없거나 사진 파일이 없으면 막는다', () => {
+  assert.match(check({ 'src/content/members/kim.yml': 'group: researcher\n' }).err, /이름이 비어 있습니다/);
+  const r = check({ 'public/images/team/kim.jpg': null });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /사진 파일을 찾을 수 없습니다/);
+});
+
+test('사진이 없는 구성원과 외부 주소 사진은 통과한다', () => {
+  assert.equal(check({ 'src/content/members/kim.yml': 'name: 김\ngroup: researcher\n' }).code, 0);
+  assert.equal(check({ 'src/content/members/kim.yml': 'name: 김\nphoto: https://example.org/kim.jpg\n' }).code, 0);
+});
+
+test('연구 이미지나 슬라이드 이미지 파일이 없으면 막는다', () => {
+  assert.match(check({ 'public/images/research/r.png': null }).err, /이미지 파일을 찾을 수 없습니다/);
+  assert.match(check({ 'public/images/slider/s.png': null }).err, /슬라이드 이미지를 찾을 수 없습니다/);
+});
+
+test('뉴스 제목이나 날짜가 없으면 막는다', () => {
+  assert.match(check({ 'src/content/news/2026-01-01.md': '---\ndate: 2026-01-01\n---\n' }).err, /뉴스 제목이 비어 있습니다/);
+  const r = check({ 'src/content/news/2026-01-01.md': '---\ntitle: 소식\n---\n' });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /뉴스 날짜가 비어 있습니다/);
+});
+
+test('yml 문법이 깨지면 파일 형식 오류로 막는다', () => {
+  const r = check({ 'src/content/members/kim.yml': 'name: "김\n' });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /파일 형식 오류/);
+});

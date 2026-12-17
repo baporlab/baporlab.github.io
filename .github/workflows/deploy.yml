@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
@@ -43,8 +43,15 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
+      # 입력 실수는 여기서 먼저 한글 메시지로 알려 줍니다 (README "반영이 안 될 때").
       - name: 콘텐츠 검사 & 사이트 빌드
         run: npm run build
+
+      - name: 코드 검사 (lint · 타입 · 테스트)
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
 
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'

@@ -12,7 +12,7 @@ function load(dir, exts = /\.ya?ml$/) {
     const file = path.join(dir, f);
     try {
       const raw = fs.readFileSync(file, 'utf8');
-      const text = f.endsWith('.md') ? (raw.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1] : raw;
+      const text = f.endsWith('.md') ? (raw.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') : raw;
       return { file, data: parse(text) ?? {} };
     } catch (e) {
       errors.push(`${file}: 파일 형식 오류 — ${e.message.split('\n')[0]}`);
