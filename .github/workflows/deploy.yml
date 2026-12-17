@@ -6,10 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 기본은 읽기만. 더 필요한 권한은 아래 작업(job)마다 따로 줍니다.
 permissions:
-  contents: write # DOI 자동 입력 결과를 저장소에 다시 커밋
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -18,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # DOI 자동 입력 결과를 저장소에 다시 커밋 (아래 조건대로 master에서만 씀)
     steps:
       - uses: actions/checkout@v5
 
@@ -28,11 +29,13 @@ jobs:
 
       - run: npm ci
 
+      # 아래 두 단계는 master에서만 실행합니다. PR에서는 Crossref를 부르지 않고 저장소에 쓰지도 않습니다.
       - name: DOI 정보 자동 입력 (Crossref)
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         run: node scripts/fill-doi.mjs
 
       - name: 자동 입력 결과 커밋
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -62,6 +65,9 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write # GitHub Pages에 배포
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
