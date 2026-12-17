@@ -52,6 +52,19 @@ test('순서: 자동 입력 → 커밋 → 콘텐츠 검사·빌드 → 코드 �
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
+test('테스트: 코드 테스트는 배포를 막고, 실제 내용에 기대는 테스트는 master에서 배포를 막지 않는다', () => {
+  // 담당자가 관리 화면에서 저장한 내용 때문에 테스트가 실패해 사이트가 갱신되지 않는 일을 막습니다.
+  assert.match(step('코드 검사').run, /npm run test:code/);
+  assert.doesNotMatch(step('코드 검사').run, /npm test\b|test:live/, '코드 검사 단계에서 실제 내용 테스트를 돌리면 내용 때문에 배포가 막힐 수 있습니다');
+  assert.equal(step('코드 검사')['continue-on-error'], undefined);
+  const live = step('실제 내용으로 페이지 확인');
+  assert.match(live.run, /npm run test:live/);
+  assert.equal(live['continue-on-error'], "${{ github.event_name != 'pull_request' }}");
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.match(pkg.scripts['test:code'], /"tests\/\*\.test\.mjs"/);
+  assert.match(pkg.scripts['test:live'], /"tests\/live\/\*\.test\.mjs"/);
+});
+
 test('Node 버전: 워크플로는 .nvmrc를 읽고, .nvmrc는 package.json의 최소 버전 이상이다', () => {
   assert.equal(step('setup-node').with['node-version-file'], '.nvmrc');
   const nvmrc = Number(fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8').trim().split('.')[0]);

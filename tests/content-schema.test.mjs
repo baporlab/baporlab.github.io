@@ -1,28 +1,9 @@
 // 기능: 내용 틀(src/content.schemas.ts) — 내용 파일이 어떤 모양이어야 하는지
+// (지금 실제 내용이 틀을 통과하는지는 tests/live/content.test.mjs)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { schemas } from '../src/content.schemas.ts';
 import { CATEGORY_LABEL, DEFAULT_CATEGORY } from '../src/lib/rules.mjs';
-import { readContent } from './helpers.mjs';
-
-// 실제 내용 폴더 → 틀. 설정은 파일마다 틀이 다릅니다.
-const folders = { publications: 'publications', news: 'news', members: 'members', research: 'research' };
-
-test('실제 내용 파일이 모두 틀을 통과한다', () => {
-  for (const [dir, name] of Object.entries(folders)) {
-    const entries = readContent(dir);
-    assert.ok(entries.length > 0, `${dir} 폴더가 비어 있습니다`);
-    for (const e of entries) {
-      const r = schemas[name].safeParse(e.data);
-      assert.ok(r.success, `${e.file}: ${r.error?.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
-    }
-  }
-  for (const e of readContent('settings')) {
-    const name = e.file.replace(/^settings\/|\.ya?ml$/g, '');
-    assert.ok(schemas[name], `${e.file}에 맞는 틀이 없습니다`);
-    assert.ok(schemas[name].safeParse(e.data).success, e.file);
-  }
-});
 
 test('논문: DOI만 있어도 통과하고, 나머지는 빈 값으로 채워진다', () => {
   const p = schemas.publications.parse({ doi: '10.1234/a' });

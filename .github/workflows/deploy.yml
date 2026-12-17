@@ -54,7 +54,14 @@ jobs:
         run: |
           npm run lint
           npm run typecheck
-          npm test
+          npm run test:code
+
+      # 지금 실제 내용으로 만든 페이지를 확인합니다 (tests/live/).
+      # 관리 화면에서 넣은 내용 때문에 실패할 수도 있으므로, 실패해도 배포는 계속하고 실행 기록에만 남깁니다.
+      # PR에서는 코드가 바뀐 것이므로 실패로 처리합니다.
+      - name: 실제 내용으로 페이지 확인
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: npm run test:live
 
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'

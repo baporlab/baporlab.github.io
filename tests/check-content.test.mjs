@@ -127,12 +127,6 @@ test('관리 화면에 없는 칸이 있으면 오타일 수 있다고 경고만
   assert.doesNotMatch(r.err, /"name"/);
 });
 
-test('실제 내용에는 경고가 없다', () => {
-  const r = runNode([SCRIPT], ROOT);
-  assert.equal(r.code, 0, r.err);
-  assert.equal(r.err, '', '실제 내용에 경고가 생겼습니다. 내용을 고치거나, 틀린 경고면 검사를 고칩니다.');
-});
-
 // ───────── GitHub Actions 실행 화면에 드러내기 ─────────
 
 test('Actions: 제목 없는 논문은 노란 알림과 요약에 남고 배포는 막지 않는다', () => {

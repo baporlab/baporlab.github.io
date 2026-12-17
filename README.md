@@ -113,7 +113,8 @@ src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
 scripts/check-content.mjs  중복 DOI, 사진 누락 등 입력 오류 검사 (빌드 전에 실행)
-tests/                     위 두 스크립트의 테스트 (Node 내장 테스트 러너)
+tests/                     기능별 테스트 (아래 "테스트")
+.githooks/pre-push         푸시 전 자동 점검
 eslint.config.mjs          코드 검사(ESLint) 설정
 .nvmrc                     개발·배포에 쓰는 Node.js 버전
 ```
@@ -140,15 +141,55 @@ npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보�
 npm run verify     # 아래 네 가지를 차례로 실행
 npm run lint       # 코드 검사 (ESLint)
 npm run typecheck  # 타입 검사 (astro check)
-npm test           # scripts/ 테스트
+npm test           # 테스트 전체 (아래 "테스트")
 npm run build      # 콘텐츠 검사 + 빌드
 ```
 
-`master`에 push하면 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)이 다음 순서로 실행됩니다. PR에서는 4번까지만 실행해 확인합니다.
+**푸시 전 자동 점검:** 저장소를 받은 뒤 한 번 `npm run hooks`를 실행해 두면, `git push` 할 때마다 `npm run verify`가 먼저 돌고 실패하면 푸시되지 않습니다([.githooks/pre-push](.githooks/pre-push)).
+- `master`로 바로 푸시하는 것도 막습니다. `master`에 올리면 곧바로 실제 사이트에 배포되기 때문입니다.
+- 끄기: `git config --unset core.hooksPath`. 한 번만 건너뛰기: `git push --no-verify`.
+- 내 컴퓨터에서 푸시할 때만 돕니다. 관리 화면과 봇이 GitHub에서 하는 저장에는 영향이 없습니다.
+
+**테스트** (Node.js 내장 테스트 러너, 추가 설치 없음)
+
+```bash
+npm test                                      # 전체 (약 5초)
+node --test tests/fill-doi.test.mjs           # 한 기능만: 파일 하나
+npm test -- --test-name-pattern="논문"         # 이름에 "논문"이 들어간 테스트만
+npm run test:code                             # 코드 테스트만 (tests/ 바로 아래)
+npm run test:live                             # 지금 실제 내용으로 확인하는 테스트만 (tests/live/)
+```
+
+테스트는 두 묶음입니다.
+- **코드 테스트** (`tests/*.test.mjs`): 시험용 내용을 만들어 쓰므로 실제 내용이 바뀌어도 결과가 같습니다. 실패하면 배포를 막습니다.
+- **실제 내용 테스트** (`tests/live/`): 지금 `src/content/`로 만든 페이지를 확인합니다. 내 컴퓨터와 PR에서는 실패로 처리하지만, `master`에서는 실패해도 배포를 계속하고 실행 기록에만 남깁니다. 담당자가 관리 화면에서 저장한 내용 때문에 사이트 갱신이 막히면 안 되기 때문입니다.
+
+| 파일 (`tests/`) | 확인하는 것 |
+|---|---|
+| `rules.test.mjs` | 함께 쓰는 규칙: DOI 정리, 뉴스 분류, 구성원 구분, 이미지 주소와 크기 |
+| `content-schema.test.mjs` | 내용 파일의 틀 |
+| `cms-config.test.mjs` | 관리 화면 설정이 사이트 규칙·틀·이미지 폴더와 맞는지 |
+| `check-content.test.mjs` | 빌드 전 내용 검사가 무엇을 막고 무엇을 경고만 하는지 |
+| `fill-doi.test.mjs`, `fill-doi-crossref.test.mjs` | 논문 정보 자동 입력 (가짜 Crossref 서버 사용, 인터넷 불필요) |
+| `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 (실제 내용은 건드리지 않음) |
+| `workflow.test.mjs` | 배포 워크플로가 지켜야 할 조건 (master만 배포, 권한) |
+| `git-hook.test.mjs` | 푸시 전 자동 점검 |
+| `live/pages.test.mjs` | 실제 내용으로 만든 페이지: 내용 파일에 적은 것이 나오는지, 링크·이미지가 깨지지 않았는지 |
+| `live/content.test.mjs` | 실제 내용이 틀과 빌드 전 검사를 통과하는지 |
+
+**테스트 규칙:** 기능을 추가하거나 고치면 그 동작을 확인하는 테스트를 **같은 커밋**에 넣습니다.
+- 테스트 이름은 무엇을 확인하는지 한국어로 씁니다. 기능별로 파일을 나눕니다.
+- 개수나 문구를 테스트에 적어 두지 않고 `src/content/`의 파일에서 읽어 비교합니다(내용이 늘어도 깨지지 않게).
+- 실제 내용을 읽는 테스트는 `tests/live/`에만 둡니다. 담당자가 넣을 수 있는 어떤 내용에도 잘못 실패하지 않게 씁니다(내용이 맞는지는 `scripts/check-content.mjs`가 봅니다).
+- 화면이 내용에 따라 달라지는 기능은 `buildSite({ 파일: 내용 })`으로 시험용 내용을 넣어 빌드해 확인합니다([tests/helpers.mjs](tests/helpers.mjs)). 시험용 글을 `src/content/`에 커밋하지 않습니다.
+- 새 테스트는 일부러 코드를 틀리게 고쳐 실제로 실패하는지 한 번 확인합니다.
+
+`master`에 push하면 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)이 다음 순서로 실행됩니다. PR에서는 2~5번만 실행해 확인합니다(DOI 조회와 배포는 하지 않음).
 1. DOI 자동 입력, 결과가 있으면 커밋
 2. 콘텐츠 검사
 3. 빌드
-4. 코드 검사 (lint, 타입, 테스트)
-5. GitHub Pages 배포
+4. 코드 검사 (lint, 타입, 코드 테스트)
+5. 실제 내용으로 페이지 확인 (`master`에서는 실패해도 배포를 계속하고 실행 기록에만 남김)
+6. GitHub Pages 배포
 
-검사에 실패하면 배포되지 않고 기존 사이트가 유지됩니다.
+2~4번에서 실패하면 배포되지 않고 기존 사이트가 유지됩니다.

@@ -3,10 +3,11 @@ import Base from '../layouts/Base.astro';
 import NewsList from '../components/NewsList.astro';
 import Photo from '../components/Photo.astro';
 import { getSettings, getNewsFeed, md } from '../lib/data';
+import { HOME_NEWS_COUNT } from '../lib/rules.mjs';
 
 const { home } = await getSettings();
 const slides = home.slides ?? [];
-const news = (await getNewsFeed()).slice(0, 8);
+const news = (await getNewsFeed()).slice(0, HOME_NEWS_COUNT);
 ---
 <Base>
   <div class="home-grid">

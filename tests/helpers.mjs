@@ -65,3 +65,83 @@ export function readContent(dir) {
       return { file: `${dir}/${f}`, data: parse(m?.[1] ?? '') ?? {}, body: (m?.[2] ?? '').trim() };
     });
 }
+
+// ───────── 사이트를 실제로 빌드해 결과(HTML)를 살펴보는 도구 ─────────
+
+const ASTRO = path.join(ROOT, 'node_modules/astro/bin/astro.mjs');
+
+/**
+ * 사이트를 임시 폴더에 빌드하고 그 폴더(dist) 경로를 돌려줍니다. 다 쓰면 removeSite(결과.root)로 지웁니다.
+ * - 인자가 없으면 실제 내용 그대로 빌드합니다.
+ * - files를 주면 프로젝트를 임시 폴더에 복사한 뒤 그 파일들을 더하거나(내용) 지우고(null) 빌드합니다.
+ *   실제 src/content는 건드리지 않으므로, 시험용 글을 마음껏 넣어 볼 수 있습니다.
+ */
+export function buildSite(files) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'baporlab-build-'));
+  let cwd = ROOT;
+  let dist = path.join(root, 'dist');
+  if (files) {
+    cwd = path.join(root, 'site');
+    dist = path.join(cwd, 'dist');
+    fs.mkdirSync(cwd);
+    for (const name of ['src', 'public', 'astro.config.mjs', 'tsconfig.json', 'package.json']) {
+      fs.cpSync(path.join(ROOT, name), path.join(cwd, name), { recursive: true });
+    }
+    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(cwd, 'node_modules'), 'dir');
+    // 빌드 캐시를 따로 둡니다. 같이 쓰면 동시에 도는 다른 빌드와 내용 목록이 섞입니다.
+    fs.renameSync(path.join(cwd, 'astro.config.mjs'), path.join(cwd, 'astro.config.base.mjs'));
+    fs.writeFileSync(path.join(cwd, 'astro.config.mjs'), "import base from './astro.config.base.mjs';\nexport default { ...base, cacheDir: './.cache' };\n");
+    for (const [rel, text] of Object.entries(files)) {
+      const file = path.join(cwd, rel);
+      if (text === null) fs.rmSync(file, { recursive: true, force: true });
+      else {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text);
+      }
+    }
+  }
+  const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dist], { cwd, encoding: 'utf8', env: cleanEnv({ ASTRO_TELEMETRY_DISABLED: '1' }) });
+  if (r.status !== 0) {
+    removeSite(root);
+    throw new Error(`사이트 빌드 실패:\n${r.stdout}\n${r.stderr}`);
+  }
+  return { root, dist, page: (url) => fs.readFileSync(pageFile(dist, url), 'utf8') };
+}
+
+/** 주소(/team/)에 해당하는 dist 안의 파일 경로. 없으면 undefined */
+export function pageFile(dist, url) {
+  const clean = decodeURI(url.split('#')[0].split('?')[0]);
+  const candidates = [path.join(dist, clean), path.join(dist, clean, 'index.html'), path.join(dist, `${clean}.html`)];
+  return candidates.find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** HTML의 문자 표기(&amp; &#39; 등)를 원래 글자로 */
+export const decodeHtml = (s) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+    e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENTITIES[e.toLowerCase()] ?? m),
+  );
+
+/** HTML에서 눈에 보이는 글자만 뽑아 공백을 하나로 줄입니다. */
+export const textOf = (html) =>
+  decodeHtml(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+/** 글자 비교용: 공백을 하나로 줄입니다. */
+export const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
+
+/** HTML에서 <name …> 태그를 모두 찾아 속성을 { 이름: 값 }으로 돌려줍니다. */
+export function tags(html, name) {
+  const out = [];
+  for (const m of html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'gi'))) {
+    const attrs = {};
+    for (const a of m[1].matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) attrs[a[1].toLowerCase()] = decodeHtml(a[2] ?? a[3] ?? a[4] ?? '');
+    out.push(attrs);
+  }
+  return out;
+}
+
+/** 처음 나오는 <tag class="…cls…"> … </tag> 안쪽 HTML (같은 태그가 겹치지 않는 단순한 경우용) */
+export function inner(html, tag, cls) {
+  const m = html.match(new RegExp(`<${tag}\\b[^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
+  return m?.[1] ?? '';
+}

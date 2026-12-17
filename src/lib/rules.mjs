@@ -42,6 +42,8 @@ export const CATEGORY_LABEL = /** @type {const} */ ({
   etc: '소식',
 });
 export const DEFAULT_CATEGORY = 'etc';
+/** 홈 화면 News에 보이는 소식 수 */
+export const HOME_NEWS_COUNT = 8;
 
 // ───────── 구성원 구분 ─────────
 
