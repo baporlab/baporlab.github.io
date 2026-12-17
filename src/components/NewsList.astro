@@ -8,7 +8,7 @@ const { items, compact = false } = Astro.props;
     <li>
       <div class="news-meta">
         <time datetime={n.date.toISOString().slice(0, 10)}>{fmtDate(n.date)}</time>
-        <span class="tag">{CATEGORY_LABEL[n.category] ?? '소식'}</span>
+        <span class="tag">{CATEGORY_LABEL[n.category]}</span>
       </div>
       <div class="news-title">
         {n.link ? <a href={n.link} target="_blank" rel="noopener">{n.title}</a> : n.title}

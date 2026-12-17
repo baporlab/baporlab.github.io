@@ -5,16 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse, stringify } from 'yaml';
+import { AUTOFILL_FIELDS, PUBLICATION_FIELDS, normalizeDoi } from '../src/lib/rules.mjs';
 
 const DIR = 'src/content/publications';
 const UA = 'BAPORLabWebsite/1.0 (+https://baporlab.github.io)';
-
-export const normalizeDoi = (doi) =>
-  String(doi ?? '')
-    .trim()
-    .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
-    .replace(/^doi:\s*/i, '')
-    .trim();
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decodeEntities = (s) =>
@@ -53,6 +47,13 @@ async function lookup(doi) {
 
 export const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
 
+/** 정해진 칸을 정해진 순서로 놓고, 그 밖의 칸은 뒤에 그대로 둡니다. */
+export const orderFields = (data) =>
+  Object.fromEntries([
+    ...PUBLICATION_FIELDS.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]),
+    ...Object.entries(data).filter(([k]) => !PUBLICATION_FIELDS.includes(k)),
+  ]);
+
 async function main() {
   let changed = 0;
   let failed = 0;
@@ -60,7 +61,7 @@ async function main() {
     const file = path.join(DIR, f);
     const data = parse(fs.readFileSync(file, 'utf8')) ?? {};
     const doi = normalizeDoi(data.doi);
-    const needs = ['title', 'authors', 'journal', 'date'].filter((k) => isEmpty(data[k]));
+    const needs = AUTOFILL_FIELDS.filter((k) => isEmpty(data[k]));
     if (doi === data.doi && needs.length === 0) continue;
 
     data.doi = doi;
@@ -74,13 +75,7 @@ async function main() {
         console.warn(`⚠ ${f}: DOI ${doi} 정보를 가져오지 못했습니다 (${e.message}). DOI가 정확한지 확인해 주세요.`);
       }
     }
-    const ordered = Object.fromEntries(
-      ['doi', 'title', 'authors', 'journal', 'date', 'news', 'news_title']
-        .filter((k) => data[k] !== undefined)
-        .map((k) => [k, data[k]])
-        .concat(Object.entries(data).filter(([k]) => !['doi', 'title', 'authors', 'journal', 'date', 'news', 'news_title'].includes(k))),
-    );
-    fs.writeFileSync(file, stringify(ordered, { lineWidth: 0 }));
+    fs.writeFileSync(file, stringify(orderFields(data), { lineWidth: 0 }));
     changed++;
   }
   console.log(`DOI 자동 입력: ${changed}개 파일 갱신${failed ? `, ${failed}개 실패` : ''}`);

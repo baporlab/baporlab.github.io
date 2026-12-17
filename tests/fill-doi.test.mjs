@@ -3,20 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { clean, isEmpty, normalizeDoi, pickDate } from '../scripts/fill-doi.mjs';
+import { clean, isEmpty, orderFields, pickDate } from '../scripts/fill-doi.mjs';
 import { ROOT, makeSite, removeSite, runNode } from './helpers.mjs';
 
 const SCRIPT = path.join(ROOT, 'scripts/fill-doi.mjs');
 const PUB = 'src/content/publications';
 const FULL = 'title: T\nauthors:\n  - A B\njournal: J\ndate: 2026-03-09\nnews: false\n';
-
-test('normalizeDoi: 주소와 doi: 머리말을 떼고 대소문자는 그대로 둔다', () => {
-  assert.equal(normalizeDoi('https://doi.org/10.1007/S10877-026-01427-x'), '10.1007/S10877-026-01427-x');
-  assert.equal(normalizeDoi('http://dx.doi.org/10.1234/abc'), '10.1234/abc');
-  assert.equal(normalizeDoi('  doi: 10.1234/abc  '), '10.1234/abc');
-  assert.equal(normalizeDoi('10.1234/abc'), '10.1234/abc');
-  assert.equal(normalizeDoi(undefined), '');
-});
 
 test('clean: 태그를 지우고 HTML 문자 표기를 풀고 공백을 하나로 줄인다', () => {
   assert.equal(clean('<i>Foo</i> &amp; bar&#x2014;baz \n  x'), 'Foo & bar—baz x');
@@ -43,6 +35,11 @@ test('pickDate: 빠진 월·일은 01로 채우고, 날짜가 없으면 undefine
   assert.equal(pickDate({ issued: { 'date-parts': [[2024, 7]] } }), '2024-07-01');
   assert.equal(pickDate({}), undefined);
   assert.equal(pickDate({ issued: { 'date-parts': [[null]] } }), undefined);
+});
+
+test('orderFields: 정해진 칸을 정해진 순서로 놓고 그 밖의 칸은 뒤에 둔다', () => {
+  const out = orderFields({ memo: 'x', news_title: '제목', date: '2026-01-01', doi: '10.1234/a', title: 'T' });
+  assert.deepEqual(Object.keys(out), ['doi', 'title', 'date', 'news_title', 'memo']);
 });
 
 test('isEmpty: 없는 값, 빈 글자, 빈 목록만 비었다고 본다', () => {

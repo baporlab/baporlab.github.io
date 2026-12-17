@@ -1,32 +1,17 @@
 import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
+import { CATEGORY_LABEL, MEMBER_GROUPS, doiUrl } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  publication: '논문',
-  project: '과제',
-  award: '수상',
-  members: '구성원',
-  presentation: '발표',
-  etc: '소식',
-};
-
-export const GROUPS = [
-  { key: 'professor', label: 'Professor' },
-  { key: 'researcher', label: 'Researcher' },
-  { key: 'staff', label: 'Staff' },
-  { key: 'alumni', label: 'Alumni' },
-] as const;
+export { CATEGORY_LABEL, MEMBER_GROUPS as GROUPS, doiUrl };
 
 export async function getSettings() {
   const home = (await getEntry('settings', 'home'))?.data ?? {};
   const site = (await getEntry('settings', 'site'))?.data ?? {};
   return { home, site };
 }
-
-export const doiUrl = (doi: string) => `https://doi.org/${doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '')}`;
 
 export async function getPublications() {
   const all = await getCollection('publications');
@@ -35,12 +20,14 @@ export async function getPublications() {
     .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 }
 
+export type NewsCategory = keyof typeof CATEGORY_LABEL;
+
 export type FeedItem = {
   date: Date;
   title: string;
   link?: string;
   html: string;
-  category: string;
+  category: NewsCategory;
 };
 
 /** 뉴스 = 직접 작성한 뉴스 + "홈 뉴스에 표시"가 켜진 논문 */

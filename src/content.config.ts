@@ -1,6 +1,11 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, MEMBER_GROUPS } from './lib/rules.mjs';
+
+// 값 목록은 src/lib/rules.mjs 한곳에서 가져옵니다.
+const categories = Object.keys(CATEGORY_LABEL) as [keyof typeof CATEGORY_LABEL, ...(keyof typeof CATEGORY_LABEL)[]];
+const groups = MEMBER_GROUPS.map((g) => g.key) as [(typeof MEMBER_GROUPS)[number]['key'], ...(typeof MEMBER_GROUPS)[number]['key'][]];
 
 const publications = defineCollection({
   loader: glob({ pattern: '**/*.{yml,yaml}', base: './src/content/publications' }),
@@ -20,7 +25,7 @@ const news = defineCollection({
   schema: z.object({
     title: z.string().min(1),
     date: z.coerce.date(),
-    category: z.enum(['publication', 'project', 'award', 'members', 'presentation', 'etc']).default('etc'),
+    category: z.enum(categories).default(DEFAULT_CATEGORY),
     link: z.string().optional(),
   }),
 });
@@ -29,7 +34,7 @@ const members = defineCollection({
   loader: glob({ pattern: '**/*.{yml,yaml}', base: './src/content/members' }),
   schema: z.object({
     name: z.string().min(1),
-    group: z.enum(['professor', 'researcher', 'staff', 'alumni']),
+    group: z.enum(groups),
     role: z.string().optional().default(''),
     photo: z.string().optional(),
     email: z.string().optional(),

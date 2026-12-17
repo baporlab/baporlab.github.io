@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { doiKey, isDoi } from '../src/lib/rules.mjs';
 
 const errors = [];
 const warnings = [];
@@ -26,9 +27,9 @@ const imageExists = (url) => !url || /^https?:/.test(url) || fs.existsSync(path.
 // 논문: 중복 DOI
 const seen = new Map();
 for (const { file, data } of load('src/content/publications')) {
-  const doi = String(data.doi ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '').toLowerCase();
+  const doi = doiKey(data.doi);
   if (!doi) { errors.push(`${file}: DOI가 비어 있습니다.`); continue; }
-  if (!/^10\.\d{4,9}\/\S+$/.test(doi)) errors.push(`${file}: DOI 형식이 올바르지 않습니다 (${data.doi}). 예: 10.1007/s10877-026-01427-x`);
+  if (!isDoi(doi)) errors.push(`${file}: DOI 형식이 올바르지 않습니다 (${data.doi}). 예: 10.1007/s10877-026-01427-x`);
   if (seen.has(doi)) errors.push(`같은 DOI(${doi})가 두 번 등록되어 있습니다: ${seen.get(doi)} / ${file}`);
   seen.set(doi, file);
   if (!data.title) warnings.push(`${file}: 제목이 아직 없습니다 (DOI 자동 입력 전이면 정상입니다).`);

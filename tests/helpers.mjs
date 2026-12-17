@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,3 +26,8 @@ export function runNode(args, cwd) {
   const r = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
+
+/** 관리 화면 설정(public/admin/config.yml)을 읽어 옵니다. */
+export const cms = parse(fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8'));
+export const cmsCollection = (name) => cms.collections.find((c) => c.name === name);
+export const cmsField = (col, name) => cmsCollection(col).fields.find((f) => f.name === name);
