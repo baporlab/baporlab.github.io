@@ -52,3 +52,8 @@ export const MEMBER_GROUPS = /** @type {const} */ ([
   { key: 'staff', label: 'Staff' },
   { key: 'alumni', label: 'Alumni' },
 ]);
+
+// ───────── 표시 순서 ─────────
+
+/** 구성원·연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
+export const DEFAULT_ORDER = 500;

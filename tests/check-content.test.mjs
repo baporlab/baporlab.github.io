@@ -82,3 +82,49 @@ test('yml 문법이 깨지면 파일 형식 오류로 막는다', () => {
   assert.equal(r.code, 1);
   assert.match(r.err, /파일 형식 오류/);
 });
+
+// ───────── 경고만 하는 것 (사이트 갱신은 막지 않음) ─────────
+
+const CMS = `collections:
+  - name: members
+    folder: src/content/members
+    fields: [{ name: name }, { name: group }, { name: photo }, { name: email }]
+  - name: settings
+    files:
+      - name: site
+        file: src/content/settings/site.yml
+        fields: [{ name: name }, { name: email }]
+`;
+
+test('이메일이 주소 모양이 아니면 경고만 하고 통과한다', () => {
+  const r = check({ 'src/content/members/kim.yml': 'name: 김\ngroup: researcher\nemail: kim-at-example\n' });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /이메일 주소 모양이 아닙니다/);
+  assert.doesNotMatch(check({ 'src/content/members/kim.yml': 'name: 김\nemail: kim@example.org\n' }).err, /이메일/);
+});
+
+test('뉴스 링크가 주소 모양이 아니면 경고만 하고 통과한다', () => {
+  const r = check({ 'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2026-01-01\nlink: www.example.org\n---\n' });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /관련 링크가 주소 모양이 아닙니다/);
+  const ok = check({ 'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2026-01-01\nlink: https://example.org/a\n---\n' });
+  assert.doesNotMatch(ok.err, /관련 링크/);
+});
+
+test('관리 화면에 없는 칸이 있으면 오타일 수 있다고 경고만 하고 통과한다', () => {
+  const r = check({
+    'public/admin/config.yml': CMS,
+    'src/content/members/kim.yml': 'name: 김\ngroup: researcher\nemial: kim@example.org\n',
+    'src/content/settings/site.yml': 'name: 연구실\nadress: 서울\n',
+  });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /members\/kim\.yml: "emial"는 관리 화면에 없는 칸/);
+  assert.match(r.err, /settings\/site\.yml: "adress"는 관리 화면에 없는 칸/);
+  assert.doesNotMatch(r.err, /"name"/);
+});
+
+test('실제 내용에는 경고가 없다', () => {
+  const r = runNode([SCRIPT], ROOT);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.err, '', '실제 내용에 경고가 생겼습니다. 내용을 고치거나, 틀린 경고면 검사를 고칩니다.');
+});

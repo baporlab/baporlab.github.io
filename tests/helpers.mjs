@@ -31,3 +31,17 @@ export function runNode(args, cwd) {
 export const cms = parse(fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8'));
 export const cmsCollection = (name) => cms.collections.find((c) => c.name === name);
 export const cmsField = (col, name) => cmsCollection(col).fields.find((f) => f.name === name);
+
+/** 실제 내용 폴더(src/content/<dir>)의 파일을 모두 읽어 [{ file, data, body }]로 돌려줍니다. */
+export function readContent(dir) {
+  const full = path.join(ROOT, 'src/content', dir);
+  return fs
+    .readdirSync(full)
+    .filter((f) => /\.(ya?ml|md)$/.test(f))
+    .map((f) => {
+      const raw = fs.readFileSync(path.join(full, f), 'utf8');
+      if (!f.endsWith('.md')) return { file: `${dir}/${f}`, data: parse(raw) ?? {}, body: '' };
+      const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+      return { file: `${dir}/${f}`, data: parse(m?.[1] ?? '') ?? {}, body: (m?.[2] ?? '').trim() };
+    });
+}

@@ -8,8 +8,8 @@ export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { a
 export { CATEGORY_LABEL, MEMBER_GROUPS as GROUPS, doiUrl };
 
 export async function getSettings() {
-  const home = (await getEntry('settings', 'home'))?.data ?? {};
-  const site = (await getEntry('settings', 'site'))?.data ?? {};
+  const home = (await getEntry('home', 'home'))?.data ?? {};
+  const site = (await getEntry('site', 'site'))?.data ?? {};
   return { home, site };
 }
 

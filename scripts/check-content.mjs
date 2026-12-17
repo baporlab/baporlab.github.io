@@ -1,4 +1,10 @@
 // 사이트를 만들기 전에 흔한 입력 실수를 찾아 알려줍니다.
+//
+// 막는 것(오류, 사이트를 갱신하지 않음): 그대로 내보내면 페이지가 깨지거나 빌드가 실패하는 것
+//   - 파일 형식 오류, DOI 없음·형식 틀림·중복, 이름·제목·날짜 없음, 없는 이미지 파일
+// 알리기만 하는 것(경고, 사이트는 갱신함): 페이지는 만들어지지만 한 번 확인이 필요한 것
+//   - 제목이 아직 없는 논문, 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성)
+// 새 검사를 더할 때: 관리 화면에서 저장할 수 있는 내용을 막게 된다면 오류가 아니라 경고로 둡니다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -7,6 +13,26 @@ import { doiKey, isDoi } from '../src/lib/rules.mjs';
 const errors = [];
 const warnings = [];
 
+// 관리 화면(public/admin/config.yml)에 있는 칸 이름. 내용 파일에 여기 없는 칸이 있으면 오타일 수 있습니다.
+const cmsFields = {};
+const CMS_CONFIG = 'public/admin/config.yml';
+if (fs.existsSync(CMS_CONFIG)) {
+  for (const c of parse(fs.readFileSync(CMS_CONFIG, 'utf8'))?.collections ?? []) {
+    if (c.folder) cmsFields[c.folder] = (c.fields ?? []).map((f) => f.name);
+    for (const f of c.files ?? []) cmsFields[f.file] = (f.fields ?? []).map((x) => x.name);
+  }
+}
+function warnUnknownFields(file, data) {
+  const known = cmsFields[file] ?? cmsFields[path.dirname(file)];
+  if (!known || typeof data !== 'object') return;
+  for (const k of Object.keys(data)) {
+    if (!known.includes(k)) warnings.push(`${file}: "${k}"는 관리 화면에 없는 칸입니다. 오타가 아닌지 확인해 주세요.`);
+  }
+}
+
+const looksLikeEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
+const looksLikeLink = (v) => /^(https?:\/\/|mailto:|\/)\S+$/.test(String(v).trim());
+
 function load(dir, exts = /\.ya?ml$/) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => exts.test(f)).map((f) => {
@@ -14,7 +40,9 @@ function load(dir, exts = /\.ya?ml$/) {
     try {
       const raw = fs.readFileSync(file, 'utf8');
       const text = f.endsWith('.md') ? (raw.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') : raw;
-      return { file, data: parse(text) ?? {} };
+      const data = parse(text) ?? {};
+      warnUnknownFields(file, data);
+      return { file, data };
     } catch (e) {
       errors.push(`${file}: 파일 형식 오류 — ${e.message.split('\n')[0]}`);
       return { file, data: {} };
@@ -39,6 +67,7 @@ for (const { file, data } of load('src/content/publications')) {
 for (const { file, data } of load('src/content/members')) {
   if (!data.name) errors.push(`${file}: 이름이 비어 있습니다.`);
   if (!imageExists(data.photo)) errors.push(`${file}: 사진 파일을 찾을 수 없습니다 (${data.photo}).`);
+  if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
 }
 
 // 연구 이미지
@@ -49,12 +78,14 @@ for (const { file, data } of load('src/content/research')) {
 // 홈 슬라이드
 for (const { file, data } of load('src/content/settings')) {
   for (const s of data.slides ?? []) if (!imageExists(s.image)) errors.push(`${file}: 슬라이드 이미지를 찾을 수 없습니다 (${s.image}).`);
+  if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
 }
 
 // 뉴스
 for (const { file, data } of load('src/content/news', /\.md$/)) {
   if (!data.title) errors.push(`${file}: 뉴스 제목이 비어 있습니다.`);
   if (!data.date) errors.push(`${file}: 뉴스 날짜가 비어 있습니다.`);
+  if (data.link && !looksLikeLink(data.link)) warnings.push(`${file}: 관련 링크가 주소 모양이 아닙니다 (${data.link}). https:// 로 시작하는 주소를 넣어 주세요.`);
 }
 
 warnings.forEach((w) => console.warn('⚠', w));
