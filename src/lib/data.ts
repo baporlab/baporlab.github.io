@@ -1,6 +1,8 @@
 import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
-import { CATEGORY_LABEL, MEMBER_GROUPS, doiUrl } from './rules.mjs';
+import { parse as parseYaml } from 'yaml';
+import { schemas } from '../content.schemas.ts';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, todayInKorea } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
@@ -55,6 +57,49 @@ export async function getNewsFeed(): Promise<FeedItem[]> {
     });
   }
   return items.sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
+// 모집 공고는 한 건도 없을 때가 흔합니다. 내용 컬렉션은 비어 있으면 빌드할 때마다 경고를 내므로 파일을 직접 읽습니다.
+const openingFiles = import.meta.glob<string>('/src/content/openings/*.md', { query: '?raw', import: 'default', eager: true });
+
+export type Opening = {
+  id: string;
+  title: string;
+  position: string;
+  /** YYYY-MM-DD. 없으면 상시 모집 */
+  deadline?: string;
+  html: string;
+  applyHtml: string;
+};
+
+/**
+ * 공개한 모집 공고를 모집 중 / 마감으로 나눠 돌려줍니다 (빌드하는 날의 한국 날짜 기준).
+ * 빌드한 뒤에 마감일이 지난 공고는 페이지의 스크립트가 방문한 날 기준으로 다시 나눕니다(src/pages/vacancies.astro).
+ */
+export async function getOpenings(today = todayInKorea()) {
+  const all: Opening[] = [];
+  for (const [file, raw] of Object.entries(openingFiles)) {
+    const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+    const front = parseYaml(m?.[1] ?? '') ?? {};
+    const parsed = schemas.openings.safeParse(front);
+    if (!parsed.success) throw new Error(`${file}: 모집 공고 형식 오류 — ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+    const data = parsed.data;
+    if (!data.published) continue;
+    all.push({
+      id: file.split('/').pop()!.replace(/\.md$/, ''),
+      title: data.title,
+      position: OPENING_POSITIONS[data.position],
+      // 적힌 날짜 글자를 그대로 씁니다(시간대가 붙은 값이어도 하루 밀리지 않게).
+      deadline: /^\d{4}-\d{2}-\d{2}/.test(String(front.deadline)) ? String(front.deadline).slice(0, 10) : data.deadline?.toISOString().slice(0, 10),
+      html: md(m?.[2]),
+      applyHtml: data.apply ? (marked.parse(data.apply, { async: false, breaks: true }) as string) : '',
+    });
+  }
+  const byTitle = (a: Opening, b: Opening) => a.title.localeCompare(b.title, 'ko');
+  // 모집 중: 마감이 가까운 순, 상시 모집은 그 뒤. 마감: 최근에 마감한 순.
+  const open = all.filter((o) => !isClosed(o.deadline, today)).sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || byTitle(a, b));
+  const closed = all.filter((o) => isClosed(o.deadline, today)).sort((a, b) => b.deadline!.localeCompare(a.deadline!) || byTitle(a, b));
+  return { open, closed };
 }
 
 export async function getMembers() {

@@ -49,6 +49,8 @@ export function runNodeAsync(args, cwd, env) {
 
 /** 관리 화면 설정(public/admin/config.yml)을 읽어 옵니다. */
 export const cms = parse(fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8'));
+/** 메뉴에 나오는 순서대로의 이름 목록 (구분선은 '-') */
+export const cmsMenu = cms.collections.map((c) => (c.divider ? '-' : c.name));
 export const cmsCollection = (name) => cms.collections.find((c) => c.name === name);
 export const cmsField = (col, name) => cmsCollection(col).fields.find((f) => f.name === name);
 
@@ -84,11 +86,16 @@ export function buildSite(files) {
     cwd = path.join(root, 'site');
     dist = path.join(cwd, 'dist');
     fs.mkdirSync(cwd);
-    for (const name of ['src', 'public', 'astro.config.mjs', 'tsconfig.json', 'package.json']) {
+    for (const name of ['src', 'public', 'scripts', 'astro.config.mjs', 'tsconfig.json', 'package.json']) {
       fs.cpSync(path.join(ROOT, name), path.join(cwd, name), { recursive: true });
     }
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(cwd, 'node_modules'), 'dir');
     // 빌드 캐시를 따로 둡니다. 같이 쓰면 동시에 도는 다른 빌드와 내용 목록이 섞입니다.
+    // 다만 작게 만든 이미지는 파일 내용으로 이름이 정해져 섞일 일이 없으므로 함께 씁니다(매번 새로 만들면 느림).
+    const images = path.join(ROOT, 'node_modules/.astro/assets');
+    fs.mkdirSync(images, { recursive: true });
+    fs.mkdirSync(path.join(cwd, '.cache'));
+    fs.symlinkSync(images, path.join(cwd, '.cache/assets'), 'dir');
     fs.renameSync(path.join(cwd, 'astro.config.mjs'), path.join(cwd, 'astro.config.base.mjs'));
     fs.writeFileSync(path.join(cwd, 'astro.config.mjs'), "import base from './astro.config.base.mjs';\nexport default { ...base, cacheDir: './.cache' };\n");
     for (const [rel, text] of Object.entries(files)) {
@@ -105,7 +112,7 @@ export function buildSite(files) {
     removeSite(root);
     throw new Error(`사이트 빌드 실패:\n${r.stdout}\n${r.stderr}`);
   }
-  return { root, dist, page: (url) => fs.readFileSync(pageFile(dist, url), 'utf8') };
+  return { root, dist, log: `${r.stdout}\n${r.stderr}`, page: (url) => fs.readFileSync(pageFile(dist, url), 'utf8') };
 }
 
 /** 주소(/team/)에 해당하는 dist 안의 파일 경로. 없으면 undefined */

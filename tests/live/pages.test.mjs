@@ -39,7 +39,8 @@ const optimizable = (url) => OPTIMIZABLE_IMAGE.test(url ?? '') && fs.existsSync(
 const srcsetWidths = (img) => (img.srcset ?? '').split(',').map((s) => Number(s.trim().split(' ')[1]?.replace('w', ''))).filter(Boolean);
 
 // 담당자가 내용에 직접 적은 주소(뉴스의 관련 링크, 본문 속 링크 등)는 여기서 따지지 않습니다.
-const contentText = ['publications', 'news', 'members', 'research', 'settings']
+const contentText = ['publications', 'news', 'members', 'research', 'settings', 'openings']
+  .filter((dir) => fs.existsSync(path.join(ROOT, 'src/content', dir)))
   .flatMap((dir) => fs.readdirSync(path.join(ROOT, 'src/content', dir)).map((f) => fs.readFileSync(path.join(ROOT, 'src/content', dir, f), 'utf8')))
   .join('\n');
 const fromContent = (url) => contentText.includes(url);
@@ -216,10 +217,17 @@ test('연구: 글자가 읽히도록 큰 파일(1200px 이상, 원본이 작으�
   if (research.some((x) => optimizable(x.image))) assert.ok(checked > 0, '연구 이미지와 만들어진 파일을 짝짓지 못했습니다');
 });
 
-test('모집: 채용 안내 글과 문의 이메일이 나온다', () => {
+test('모집: 맨 위 안내 글, 문의 이메일, 공개한 공고가 모두 나온다', () => {
   const html = site.page('/vacancies/');
-  if (settings.site.vacancies) assert.ok(textOf(html).includes(plain(settings.site.vacancies)), '채용 안내 글이 없습니다');
+  const text = textOf(html);
+  if (settings.site.vacancies) assert.ok(text.includes(plain(settings.site.vacancies)), 'Join us 맨 위 안내 글이 없습니다');
   if (settings.site.email) assert.ok(tags(html, 'a').some((a) => a.href === `mailto:${settings.site.email}`));
+  const dir = path.join(ROOT, 'src/content/openings');
+  const openings = fs.existsSync(dir) ? readContent('openings').map((e) => schemas.openings.parse(e.data)) : [];
+  const shown = openings.filter((o) => o.published);
+  assert.equal([...html.matchAll(/<li class="opening"/g)].length, shown.length);
+  for (const o of shown) assert.ok(text.includes(squash(o.title)), `공고가 없습니다: ${o.title}`);
+  for (const o of openings.filter((x) => !x.published && !shown.some((s) => squash(s.title) === squash(x.title)))) assert.ok(!text.includes(squash(o.title)), `숨긴 공고가 보입니다: ${o.title}`);
 });
 
 test('링크: 사이트 안으로 가는 링크가 모두 실제 페이지로 이어진다', () => {

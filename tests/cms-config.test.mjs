@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { schemas, shapes } from '../src/content.schemas.ts';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, IMAGE_DIR, MEMBER_GROUPS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
-import { cms, cmsCollection as collection, cmsField as field } from './helpers.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, DEFAULT_POSITION, IMAGE_DIR, MEMBER_GROUPS, OPENING_POSITIONS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
+import { cms, cmsCollection as collection, cmsField as field, cmsMenu } from './helpers.mjs';
 
 const values = (f) => f.options.map((o) => o.value);
 
@@ -12,6 +12,27 @@ test('관리 화면: 뉴스 분류 선택지가 사이트의 분류 목록과 �
   const f = field('news', 'category');
   assert.deepEqual(values(f).sort(), Object.keys(CATEGORY_LABEL).sort());
   assert.equal(f.default, DEFAULT_CATEGORY);
+});
+
+test('관리 화면: 메뉴는 모집 공고, 뉴스가 앞에 오고 나머지는 구분선 뒤에 모두 남아 있다', () => {
+  assert.deepEqual(cmsMenu.slice(0, 3), ['openings', 'news', '-']);
+  assert.deepEqual(cmsMenu.slice(3).sort(), ['members', 'publications', 'research', 'settings']);
+});
+
+test('관리 화면: 모집 분야 선택지와 이름이 사이트의 목록과 같다', () => {
+  const f = field('openings', 'position');
+  assert.deepEqual(Object.fromEntries(f.options.map((o) => [o.value, o.label])), { ...OPENING_POSITIONS });
+  assert.equal(f.default, DEFAULT_POSITION);
+});
+
+test('관리 화면: 모집 공고는 제목만 꼭 적으면 되고, 새 공고는 공개로 시작한다', () => {
+  const fields = collection('openings').fields;
+  // 분야와 공개 여부는 기본값이 채워져 있어 담당자가 따로 고르지 않아도 됩니다.
+  const mustType = fields.filter((f) => f.required !== false && f.default === undefined).map((f) => f.name);
+  assert.deepEqual(mustType, ['title']);
+  assert.equal(field('openings', 'published').default, true);
+  assert.equal(field('openings', 'deadline').required, false);
+  for (const f of fields) assert.match(f.label, /[가-힣]/, `${f.name} 칸의 이름은 한국어로 적습니다`);
 });
 
 test('관리 화면: 구성원 구분 선택지가 사이트의 구분 목록과 같다', () => {
@@ -47,11 +68,11 @@ test('관리 화면: DOI 입력 검사와 빌드 전 검사가 같은 것을 받
 
 // 관리 화면의 입력 폼 하나와, 그 내용이 통과해야 하는 틀
 const forms = [
-  ...['publications', 'news', 'members', 'research'].map((name) => ({ name, fields: collection(name).fields, shape: shapes[name] })),
+  ...['openings', 'publications', 'news', 'members', 'research'].map((name) => ({ name, fields: collection(name).fields, shape: shapes[name] })),
   ...collection('settings').files.map((f) => ({ name: `settings/${f.name}`, fields: f.fields, shape: shapes[f.name] })),
 ];
-// 뉴스의 "내용"은 파일 본문에 들어가므로 틀에 없습니다.
-const inFrontmatter = (form) => form.fields.filter((f) => !(form.name === 'news' && f.name === 'body'));
+// 뉴스와 모집 공고의 "내용"은 파일 본문에 들어가므로 틀에 없습니다.
+const inFrontmatter = (form) => form.fields.filter((f) => !(['news', 'openings'].includes(form.name) && f.name === 'body'));
 
 test('관리 화면: 모든 입력 폼에 맞는 내용 틀이 있다', () => {
   for (const form of forms) assert.ok(form.shape, `${form.name}에 맞는 틀이 src/content.schemas.ts에 없습니다`);
@@ -88,7 +109,8 @@ test('관리 화면: 비워도 되는 칸을 모두 빈 글자로 저장해도 �
   for (const form of forms) {
     const saved = {};
     for (const f of inFrontmatter(form)) {
-      if (f.required === false || !(f.name in sample)) saved[f.name] = f.widget === 'list' ? [] : '';
+      if (f.widget === 'boolean') saved[f.name] = false;
+      else if (f.required === false || !(f.name in sample)) saved[f.name] = f.widget === 'list' ? [] : '';
       else saved[f.name] = sample[f.name];
     }
     const name = form.name.replace('settings/', '');

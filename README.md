@@ -16,7 +16,16 @@ https://baporlab.github.io
 3. 처음 로그인하면 본인이 쓸 비밀번호(12자 이상)를 새로 정합니다.
    - 비밀번호를 잊어버렸다면 교수님께 재설정을 요청하세요.
 
-> 관리 화면의 버튼은 영어로 나옵니다. 자주 쓰는 버튼: **New**(새로 만들기), **Save**(저장), **Delete**(삭제)
+> 관리 화면의 버튼은 브라우저 언어를 따릅니다. 한국어 브라우저에서는 **새로 만들기**, **저장**, **삭제**로, 영어 브라우저에서는 **New**, **Save**, **Delete**로 나옵니다. 아래 설명의 New·Save·Delete는 이 버튼들을 가리킵니다.
+
+### 모집 공고 올리기 / 고치기 / 내리기 (Join us 페이지)
+- **올리기:** 왼쪽 메뉴 맨 위 **모집 공고**에서 **새로 만들기**를 누르고 **제목**을 적은 뒤 **저장**합니다. 나머지 칸은 필요한 것만 채웁니다.
+  - **모집 분야:** 박사후연구원, 대학원생, 연구원, 인턴, 기타 중에서 고릅니다.
+  - **마감일:** 비워 두면 "상시 모집"으로 나옵니다. 마감일 다음 날부터는 저절로 "마감된 공고"로 내려가므로 따로 손댈 필요가 없습니다.
+  - **지원 방법·연락처:** 비워 두면 연구실 대표 이메일로 문의하라고 나옵니다.
+- **고치기:** 목록에서 공고를 눌러 고친 뒤 **저장**합니다. 마감을 늦추려면 마감일만 바꾸면 됩니다.
+- **내리기:** 공고를 열어 **홈페이지에 공개**를 끄고 저장하면 홈페이지에서 숨겨집니다(글은 남아 있어 다시 켤 수 있습니다). 아예 지우려면 목록에서 공고를 고르고 **삭제**를 누릅니다.
+- 저장하고 1~2분 뒤 https://baporlab.github.io/vacancies/ 에서 확인합니다. 모집 중인 공고가 하나도 없으면 "지금 모집 중인 공고가 없습니다"와 문의 연락처가 나옵니다.
 
 ### 논문 추가 (가장 자주 하는 일)
 1. 왼쪽 메뉴 **논문**에서 **New**를 누릅니다.
@@ -42,7 +51,7 @@ https://baporlab.github.io
 ### 연구 이미지, 홈 화면, 연락처
 - **연구 소개 이미지:** Research 페이지의 그림입니다. 이미지와 표시 순서를 정합니다.
 - **사이트 설정 → 홈 화면:** 상단 사진 슬라이드, 연구실 소개글을 고칩니다.
-- **사이트 설정 → 연락처·채용 안내:** 주소, 이메일, Join us 페이지 문구를 고칩니다.
+- **사이트 설정 → 연락처·채용 안내:** 주소, 이메일, Join us 페이지 맨 위에 늘 보이는 안내 글을 고칩니다. (공고는 **모집 공고** 메뉴에서 올립니다.)
 
 ### 반영이 안 될 때
 - 저장하고 **2~3분**을 기다린 뒤 새로고침합니다. Mac은 `Cmd+Shift+R`, Windows는 `Ctrl+F5`를 누르면 캐시를 무시하고 새로 불러옵니다.
@@ -103,16 +112,18 @@ GitHub Pages에는 서버가 없어서, 로그인을 처리할 작은 서비스�
 src/content/
   publications/*.yml   논문 (DOI만 있으면 빌드 시 Crossref로 나머지 자동 입력)
   news/*.md            뉴스 (논문 뉴스는 publications의 news: true 로 자동 생성)
+  openings/*.md        모집 공고 (Join us 페이지). 공고가 없으면 폴더도 없습니다
   members/*.yml        구성원
   research/*.yml       연구 이미지
   settings/home.yml    홈 화면 (슬라이드, 소개글)
-  settings/site.yml    사이트 이름, 연락처, 채용 안내
+  settings/site.yml    사이트 이름, 연락처, Join us 맨 위 안내 글
 src/assets/images/     이미지 원본 (team / research / slider / logo / uploads). 관리 화면이 여기에 올립니다
-src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분, 이미지 주소)
+src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분, 모집 분야와 마감 판정, 이미지 주소)
 src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
 scripts/check-content.mjs  중복 DOI, 사진 누락 등 입력 오류 검사 (빌드 전에 실행)
+scripts/dev-admin.mjs      개발용 관리 화면 (/admin-dev/, 개발 서버에서만)
 tests/                     기능별 테스트 (아래 "테스트")
 .githooks/pre-push         푸시 전 자동 점검
 eslint.config.mjs          코드 검사(ESLint) 설정
@@ -127,13 +138,27 @@ eslint.config.mjs          코드 검사(ESLint) 설정
 
 ```bash
 npm ci             # package-lock.json 그대로 설치
-npm run dev        # http://localhost:4321 (관리 화면은 /admin/index.html)
+npm run dev        # http://localhost:4321 (개발용 관리 화면은 /admin-dev/)
 npm run fill-doi   # DOI 자동 입력만 실행
 npm run build      # 콘텐츠 검사 + 빌드 (dist/)
 npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보기
 ```
 
-로컬 관리 화면에서는 로그인·저장하지 않습니다. 관리 화면은 실제 저장소의 `master`에 바로 저장하도록 설정되어 있습니다. 로컬에서는 파일을 직접 고쳐 확인합니다.
+**개발용 관리 화면** (로그인 없이 내 컴퓨터의 파일만 고칩니다)
+
+1. `npm run dev`를 켭니다.
+2. **Chrome이나 Edge**로 http://localhost:4321/admin-dev/ 를 엽니다. (Safari·Firefox는 폴더에 쓰는 기능이 없어 안 됩니다.)
+3. **로컬 저장소로 작업**을 누르고, 폴더 고르는 창에서 **이 저장소의 맨 위 폴더**(`.git`이 있는 `baporlab.github.io`)를 고릅니다. 브라우저가 "파일을 수정하도록 허용할까요?"라고 물으면 허용합니다.
+4. 글을 올리거나 고치고 **저장**하면 작업 폴더의 파일이 바로 바뀝니다. http://localhost:4321 에서 결과를 보고, `git status`로 바뀐 파일을 확인합니다.
+
+- 실제 관리 화면과 같은 칸·메뉴가 나옵니다. [public/admin/config.yml](public/admin/config.yml) 하나를 같이 쓰고 저장소 연결 부분만 바꿔 내려 주기 때문입니다([scripts/dev-admin.mjs](scripts/dev-admin.mjs)).
+- 여기서는 GitHub 로그인도, GitHub 저장도 되지 않습니다. 실제 저장소 이름과 로그인 서비스 주소를 뺐고, 브라우저가 GitHub에 접속하지 못하게 막아 두었습니다. "액세스 토큰으로 로그인" 버튼은 보이지만 눌러도 실패합니다.
+- 저장은 지금 체크아웃된 브랜치의 작업 폴더에 파일을 쓰는 것뿐입니다. 커밋과 푸시는 하지 않습니다. 관리 화면 설정의 "변경 사항을 Git에 커밋"은 끈 채로 둡니다.
+- 개발 서버에서만 열립니다. 배포본(`dist/`)에는 들어가지 않습니다(`tests/dev-admin.test.mjs`가 검사).
+- 시험용으로 만든 글은 커밋하기 전에 지웁니다.
+- http://localhost:4321/admin/index.html (실제 관리 화면)에서는 로그인하지 않습니다. 로그인하면 실제 저장소의 `master`에 바로 저장되어 사이트에 배포됩니다.
+
+**모집 공고(Join us)의 마감 처리:** 사이트는 내용을 저장할 때만 새로 만들어지므로, 마감일이 지나도 페이지가 저절로 다시 만들어지지는 않습니다. 그래서 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 모집 중·마감을 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 그날(한국 시간) 기준으로 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `src/lib/rules.mjs`의 `isClosed`, `todayInKorea` 한곳에 있습니다. 스크립트를 끈 브라우저와 검색 엔진에는 마지막으로 빌드한 날 기준으로 보입니다.
 
 **검사** (코드를 고친 뒤 올리기 전에)
 
@@ -174,6 +199,8 @@ npm run test:live                             # 지금 실제 내용으로 확�
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 (실제 내용은 건드리지 않음) |
 | `workflow.test.mjs` | 배포 워크플로가 지켜야 할 조건 (master만 배포, 권한) |
 | `git-hook.test.mjs` | 푸시 전 자동 점검 |
+| `openings.test.mjs` | 모집 공고: 모집 중·마감·상시·비공개·공고 없음, 마감 판정 |
+| `dev-admin.test.mjs` | 개발용 관리 화면: GitHub에 닿지 않는지, 배포본에 안 들어가는지 |
 | `live/pages.test.mjs` | 실제 내용으로 만든 페이지: 내용 파일에 적은 것이 나오는지, 링크·이미지가 깨지지 않았는지 |
 | `live/content.test.mjs` | 실제 내용이 틀과 빌드 전 검사를 통과하는지 |
 

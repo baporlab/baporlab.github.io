@@ -127,6 +127,49 @@ test('관리 화면에 없는 칸이 있으면 오타일 수 있다고 경고만
   assert.doesNotMatch(r.err, /"name"/);
 });
 
+// ───────── 모집 공고 ─────────
+
+const opening = (front) => ({ 'src/content/openings/a.md': `---\n${front}\n---\n\n내용\n` });
+
+test('모집 공고: 제목만 있어도 통과하고, 마감일·지원 방법을 빈 글자로 저장해도 통과한다', () => {
+  assert.equal(check(opening('title: 공고')).code, 0);
+  const r = check(opening("title: 공고\nposition: intern\ndeadline: ''\napply: ''\npublished: false"));
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.err, '');
+});
+
+test('모집 공고: 제목이 없으면 막는다', () => {
+  const r = check(opening('position: intern'));
+  assert.equal(r.code, 1);
+  assert.match(r.err, /openings\/a\.md: 공고 제목이 비어 있습니다/);
+});
+
+test('모집 공고: 마감일이 날짜가 아니거나 분야가 목록에 없으면 막는다', () => {
+  const r = check(opening('title: 공고\ndeadline: 다음 달 말\nposition: professor'));
+  assert.equal(r.code, 1);
+  assert.match(r.err, /마감일이 날짜가 아니거나 달력에 없는 날짜입니다 \(다음 달 말\)/);
+  assert.match(r.err, /모집 분야가 목록에 없습니다 \(professor\)/);
+});
+
+test('모집 공고: 달력에 없는 마감일(2월 31일 등)은 막고, 있는 날짜는 받는다', () => {
+  for (const bad of ['2027-02-31', '2027-13-01', '2027-04-31']) {
+    const r = check(opening(`title: 공고\ndeadline: ${bad}`));
+    assert.equal(r.code, 1, bad);
+    assert.match(r.err, /달력에 없는 날짜/);
+  }
+  for (const good of ['2027-02-28', '2028-02-29', '2027-12-31', "'2027-01-31T00:00:00+09:00'"]) {
+    const r = check(opening(`title: 공고\ndeadline: ${good}`));
+    assert.equal(r.code, 0, `${good}: ${r.err}`);
+  }
+});
+
+test('모집 공고: 관리 화면에 없는 칸은 경고만 한다', () => {
+  const config = 'collections:\n  - name: openings\n    folder: src/content/openings\n    fields: [{ name: title }, { name: deadline }, { name: body }]\n';
+  const r = check({ 'public/admin/config.yml': config, ...opening('title: 공고\ndeadine: 2027-01-31') });
+  assert.equal(r.code, 0);
+  assert.match(r.err, /"deadine"는 관리 화면에 없는 칸입니다/);
+});
+
 // ───────── GitHub Actions 실행 화면에 드러내기 ─────────
 
 test('Actions: 제목 없는 논문은 노란 알림과 요약에 남고 배포는 막지 않는다', () => {

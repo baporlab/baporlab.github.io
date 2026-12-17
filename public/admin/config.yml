@@ -26,7 +26,125 @@ logo_url: /images/favicon.ico
 media_folder: src/assets/images/uploads
 public_folder: /images/uploads
 
+# 메뉴는 아래에 적은 순서대로 나옵니다. 자주 쓰는 것을 위에 둡니다.
 collections:
+  # ───────────────────────── 모집 공고 ─────────────────────────
+  # 선택지 값은 src/lib/rules.mjs의 OPENING_POSITIONS와 같아야 합니다(tests/cms-config.test.mjs가 검사).
+  - name: openings
+    label: 모집 공고
+    label_singular: 모집 공고
+    description: >-
+      Join us 페이지에 나오는 모집 공고입니다. 공고 하나에 글 하나를 올립니다.
+      마감일이 지나면 저절로 "마감된 공고"로 내려가므로 지우지 않아도 됩니다.
+    folder: src/content/openings
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{year}}-{{month}}-{{day}}-{{uuid_short}}"
+    summary: "{{title}}"
+    sortable_fields:
+      fields: [deadline, title]
+      default:
+        field: deadline
+        direction: descending
+    fields:
+      - name: title
+        label: 제목
+        widget: string
+        hint: "예: 2027년 전기 대학원생 모집"
+      - name: position
+        label: 모집 분야
+        widget: select
+        default: etc
+        options:
+          - { label: 박사후연구원, value: postdoc }
+          - { label: 대학원생, value: graduate }
+          - { label: 연구원, value: researcher }
+          - { label: 인턴, value: intern }
+          - { label: 기타, value: etc }
+      - name: deadline
+        label: 마감일 (선택)
+        widget: datetime
+        required: false
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+        hint: 비워 두면 "상시 모집"으로 나옵니다. 마감일 다음 날부터는 저절로 "마감된 공고"로 내려갑니다.
+      - name: body
+        label: 내용 (선택)
+        widget: markdown
+        required: false
+        minimal: true
+        buttons: [bold, italic, link, bulleted-list, numbered-list]
+        editor_components: []
+        hint: 모집 인원, 자격, 하는 일 등을 적습니다.
+      - name: apply
+        label: 지원 방법·연락처 (선택)
+        widget: text
+        required: false
+        hint: "예: 이력서를 abc@example.com 으로 보내 주세요. — 비워 두면 연구실 대표 이메일로 문의하라고 나옵니다."
+      - name: published
+        label: 홈페이지에 공개
+        widget: boolean
+        default: true
+        hint: 끄면 홈페이지에서 숨겨집니다. 글은 지워지지 않으니 나중에 다시 켤 수 있습니다.
+
+  # ───────────────────────── 뉴스 ─────────────────────────
+  - name: news
+    label: 뉴스
+    label_singular: 뉴스
+    description: 수상, 과제 선정, 입학 등 소식을 올립니다. 논문 게재 소식은 "논문" 메뉴에서 자동으로 만들어지므로 따로 쓰지 않아도 됩니다.
+    folder: src/content/news
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{year}}-{{month}}-{{day}}-{{uuid_short}}"
+    summary: "{{date}} · {{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default:
+        field: date
+        direction: descending
+    fields:
+      - name: title
+        label: 제목
+        widget: string
+        hint: "예: 제25회 PhysioNet Challenge 디지털화 분야 2위 수상"
+      - name: date
+        label: 날짜
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+      - name: category
+        label: 분류
+        widget: select
+        default: etc
+        options:
+          - { label: 수상, value: award }
+          - { label: 과제, value: project }
+          - { label: 구성원 (입학·인턴 등), value: members }
+          - { label: 발표, value: presentation }
+          - { label: 논문, value: publication }
+          - { label: 기타 소식, value: etc }
+      - name: link
+        label: 관련 링크 (선택)
+        widget: string
+        required: false
+        hint: 제목을 누르면 열릴 주소입니다. 예) 보도자료, 행사 페이지
+      - name: body
+        label: 내용 (선택)
+        widget: markdown
+        required: false
+        minimal: true
+        buttons: [bold, italic, link, bulleted-list]
+        editor_components: []
+
+  # 자주 쓰는 메뉴(모집 공고, 뉴스)와 나머지 사이의 구분선
+  - divider: true
+
   # ───────────────────────── 논문 ─────────────────────────
   - name: publications
     label: 논문
@@ -82,58 +200,6 @@ collections:
         format: YYYY-MM-DD
         date_format: YYYY-MM-DD
         time_format: false
-
-  # ───────────────────────── 뉴스 ─────────────────────────
-  - name: news
-    label: 뉴스
-    label_singular: 뉴스
-    description: 수상, 과제 선정, 입학 등 소식을 올립니다. 논문 게재 소식은 "논문" 메뉴에서 자동으로 만들어지므로 따로 쓰지 않아도 됩니다.
-    folder: src/content/news
-    extension: md
-    format: frontmatter
-    create: true
-    delete: true
-    slug: "{{year}}-{{month}}-{{day}}-{{uuid_short}}"
-    summary: "{{date}} · {{title}}"
-    sortable_fields:
-      fields: [date, title]
-      default:
-        field: date
-        direction: descending
-    fields:
-      - name: title
-        label: 제목
-        widget: string
-        hint: "예: 제25회 PhysioNet Challenge 디지털화 분야 2위 수상"
-      - name: date
-        label: 날짜
-        widget: datetime
-        format: YYYY-MM-DD
-        date_format: YYYY-MM-DD
-        time_format: false
-      - name: category
-        label: 분류
-        widget: select
-        default: etc
-        options:
-          - { label: 수상, value: award }
-          - { label: 과제, value: project }
-          - { label: 구성원 (입학·인턴 등), value: members }
-          - { label: 발표, value: presentation }
-          - { label: 논문, value: publication }
-          - { label: 기타 소식, value: etc }
-      - name: link
-        label: 관련 링크 (선택)
-        widget: string
-        required: false
-        hint: 제목을 누르면 열릴 주소입니다. 예) 보도자료, 행사 페이지
-      - name: body
-        label: 내용 (선택)
-        widget: markdown
-        required: false
-        minimal: true
-        buttons: [bold, italic, link, bulleted-list]
-        editor_components: []
 
   # ───────────────────────── 구성원 ─────────────────────────
   - name: members
@@ -270,7 +336,8 @@ collections:
             label: 대표 이메일
             widget: string
           - name: vacancies
-            label: 채용 안내 (Join us 페이지)
+            label: Join us 페이지 맨 위 안내 글
+            hint: 모집 공고 목록 위에 늘 보이는 글입니다. 공고는 "모집 공고" 메뉴에서 올립니다.
             widget: markdown
             minimal: true
             buttons: [bold, italic, link, bulleted-list]

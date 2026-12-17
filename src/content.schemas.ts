@@ -2,10 +2,11 @@
 // 원칙: 관리 화면이 저장할 수 있는 내용은 이 틀을 반드시 통과해야 합니다.
 //       그래서 여기서 "필수"인 칸은 관리 화면에서도 필수여야 합니다(tests/cms-config.test.mjs가 검사).
 import { z } from 'astro/zod';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, MEMBER_GROUPS } from './lib/rules.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, DEFAULT_POSITION, MEMBER_GROUPS, OPENING_POSITIONS } from './lib/rules.mjs';
 
 // 값 목록은 src/lib/rules.mjs 한곳에서 가져옵니다.
 const categories = Object.keys(CATEGORY_LABEL) as [keyof typeof CATEGORY_LABEL, ...(keyof typeof CATEGORY_LABEL)[]];
+const positions = Object.keys(OPENING_POSITIONS) as [keyof typeof OPENING_POSITIONS, ...(keyof typeof OPENING_POSITIONS)[]];
 type GroupKey = (typeof MEMBER_GROUPS)[number]['key'];
 const groups = MEMBER_GROUPS.map((g) => g.key) as [GroupKey, ...GroupKey[]];
 
@@ -34,6 +35,15 @@ export const shapes = {
     date: z.coerce.date(),
     category: z.enum(categories).default(DEFAULT_CATEGORY),
     link: z.string().optional(),
+  },
+
+  // 모집 공고 (src/content/openings/*.md, 내용은 파일 본문)
+  openings: {
+    title: z.string().min(1),
+    position: z.enum(positions).default(DEFAULT_POSITION),
+    deadline: z.coerce.date().optional(), // 비우면 상시 모집
+    apply: z.string().optional(), // 비우면 사이트 대표 이메일로 안내
+    published: z.boolean().optional().default(true),
   },
 
   members: {
@@ -72,6 +82,7 @@ export const shapes = {
 export const schemas = {
   publications: entry(shapes.publications),
   news: entry(shapes.news),
+  openings: entry(shapes.openings),
   members: entry(shapes.members),
   research: entry(shapes.research),
   home: entry(shapes.home),

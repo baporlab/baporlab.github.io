@@ -1,10 +1,37 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getSettings, md } from '../lib/data';
+import OpeningItem from '../components/OpeningItem.astro';
+import { getOpenings, getSettings, md } from '../lib/data';
 const { site } = await getSettings();
+const { open, closed } = await getOpenings();
 ---
 <Base title="Join us">
   <h1>Join us</h1>
   <div class="prose" set:html={md(site.vacancies)} />
+
+  <section data-openings>
+    <h2>모집 중인 공고</h2>
+    <ul class="opening-list" data-open-list>
+      {open.map((item) => <OpeningItem item={item} email={site.email} />)}
+    </ul>
+    <p class="opening-empty" data-open-empty hidden={open.length > 0}>
+      지금 모집 중인 공고가 없습니다. 연구실에 관심이 있으시면 아래 연락처로 문의해 주세요.
+    </p>
+
+    <details class="openings-closed" data-closed hidden={closed.length === 0}>
+      <summary>마감된 공고 (<span data-closed-count>{closed.length}</span>)</summary>
+      <ul class="opening-list" data-closed-list>
+        {closed.map((item) => <OpeningItem item={item} email={site.email} />)}
+      </ul>
+    </details>
+  </section>
+
   {site.email && <p>문의: <a href={`mailto:${site.email}`}>{site.email}</a></p>}
 </Base>
+
+<script>
+  // 마감일이 지난 공고를 방문한 날(한국 시간) 기준으로 "마감된 공고"로 내립니다.
+  import { closeExpired } from '../lib/auto-close.mjs';
+
+  for (const root of document.querySelectorAll('[data-openings]')) closeExpired(root);
+</script>

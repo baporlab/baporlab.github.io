@@ -60,6 +60,37 @@ export const MEMBER_GROUPS = /** @type {const} */ ([
 /** 구성원·연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
 export const DEFAULT_ORDER = 500;
 
+// ───────── 모집 공고 (Join us) ─────────
+
+/** 모집 분야. 관리 화면의 선택지와 같아야 합니다. */
+export const OPENING_POSITIONS = /** @type {const} */ ({
+  postdoc: '박사후연구원',
+  graduate: '대학원생',
+  researcher: '연구원',
+  intern: '인턴',
+  etc: '기타',
+});
+export const DEFAULT_POSITION = 'etc';
+
+/**
+ * 한국 시간으로 오늘 날짜(YYYY-MM-DD). 방문자가 어느 나라에 있든 한국 날짜로 마감을 따집니다.
+ * @param {Date} [now]
+ */
+export function todayInKorea(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const get = (/** @type {string} */ type) => parts.find((p) => p.type === type)?.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/**
+ * 마감된 공고인가. 마감일 당일(한국 시간 자정 전)까지는 모집 중이고, 마감일이 없으면 상시 모집입니다.
+ * @param {string | undefined | null} deadline YYYY-MM-DD
+ * @param {string} today YYYY-MM-DD
+ */
+export function isClosed(deadline, today) {
+  return Boolean(deadline) && /** @type {string} */ (deadline) < today;
+}
+
 // ───────── 이미지 ─────────
 
 /** 내용 파일에는 이미지를 "/images/team/kim.jpg"처럼 적습니다(관리 화면이 이렇게 저장합니다). */
