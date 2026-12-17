@@ -65,3 +65,18 @@ test('설정: 홈 화면과 연락처는 칸을 비워도 사이트가 만들어
   assert.equal(schemas.home.safeParse({}).success, true);
   assert.equal(schemas.site.safeParse({}).success, true);
 });
+
+test('비워 둔 칸: 빈 글자와 빈 값(null)은 안 적은 것으로 읽는다', () => {
+  const p = schemas.publications.parse({ doi: '10.1234/a', title: '', authors: null, journal: '', date: '', news_title: null });
+  assert.equal(p.title, undefined);
+  assert.equal(p.date, undefined, '날짜를 비운 논문이 1970년이나 오류가 되면 안 됩니다');
+  assert.deepEqual(p.authors, []);
+  assert.equal(schemas.members.parse({ name: '김', group: 'staff', role: null, photo: '', email: '' }).role, '');
+  assert.equal(schemas.news.parse({ title: '소식', date: '2026-01-01', category: '', link: '' }).link, undefined);
+});
+
+test('비워 둔 칸: 꼭 필요한 칸을 비우면 여전히 막는다', () => {
+  assert.equal(schemas.news.safeParse({ title: '', date: '2026-01-01' }).success, false);
+  assert.equal(schemas.news.safeParse({ title: '소식', date: '' }).success, false);
+  assert.equal(schemas.publications.safeParse({ doi: '' }).success, false);
+});

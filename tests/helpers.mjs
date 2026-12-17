@@ -1,5 +1,5 @@
 // 테스트 공용 도구: 임시 폴더에 가짜 사이트 내용을 만들고 스크립트를 그 폴더에서 실행합니다.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,10 +21,30 @@ export function makeSite(files = {}) {
 
 export const removeSite = (dir) => fs.rmSync(dir, { recursive: true, force: true });
 
+// 테스트가 GitHub Actions 안에서 돌아도 가짜 내용의 알림·요약이 실제 실행 화면에 섞이지 않게 뺍니다.
+function cleanEnv(extra = {}) {
+  const env = { ...process.env };
+  for (const k of ['GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY', 'CROSSREF_API', 'CROSSREF_RETRY_MS']) delete env[k];
+  return { ...env, ...extra };
+}
+
 /** node로 스크립트를 실행합니다. cwd는 임시 폴더라 실제 src/content는 건드리지 않습니다. */
-export function runNode(args, cwd) {
-  const r = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
+export function runNode(args, cwd, env) {
+  const r = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', env: cleanEnv(env) });
   return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+/** runNode와 같지만 기다리는 동안 이 프로세스가 멈추지 않습니다(테스트 안의 가짜 서버가 응답해야 할 때). */
+export function runNodeAsync(args, cwd, env) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { cwd, env: cleanEnv(env) });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, out, err }));
+  });
 }
 
 /** 관리 화면 설정(public/admin/config.yml)을 읽어 옵니다. */

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { doiKey, isDoi } from '../src/lib/rules.mjs';
+import { addSummary, annotate, cell } from './report.mjs';
 
 const errors = [];
 const warnings = [];
@@ -60,7 +61,7 @@ for (const { file, data } of load('src/content/publications')) {
   if (!isDoi(doi)) errors.push(`${file}: DOI 형식이 올바르지 않습니다 (${data.doi}). 예: 10.1007/s10877-026-01427-x`);
   if (seen.has(doi)) errors.push(`같은 DOI(${doi})가 두 번 등록되어 있습니다: ${seen.get(doi)} / ${file}`);
   seen.set(doi, file);
-  if (!data.title) warnings.push(`${file}: 제목이 아직 없습니다 (DOI 자동 입력 전이면 정상입니다).`);
+  if (!data.title) warnings.push(`${file}: 제목이 아직 없어 Publications 페이지에 나오지 않습니다 (DOI 자동 입력 전이면 정상입니다. 계속 이러면 DOI를 확인하거나 제목을 직접 입력해 주세요).`);
 }
 
 // 멤버: 사진 파일
@@ -89,6 +90,21 @@ for (const { file, data } of load('src/content/news', /\.md$/)) {
 }
 
 warnings.forEach((w) => console.warn('⚠', w));
+// GitHub Actions에서는 실행 화면의 알림과 요약에도 남깁니다.
+warnings.forEach((w) => annotate('warning', '내용 확인 필요', w));
+errors.forEach((e) => annotate('error', '입력 내용 오류', e));
+if (errors.length || warnings.length) {
+  addSummary(
+    [
+      errors.length ? '### 입력 내용에 문제가 있어 사이트를 갱신하지 않았습니다' : '### 내용 확인이 필요합니다 (사이트는 갱신했습니다)',
+      '',
+      '| 구분 | 내용 |',
+      '|---|---|',
+      ...errors.map((e) => `| 오류 | ${cell(e)} |`),
+      ...warnings.map((w) => `| 확인 | ${cell(w)} |`),
+    ].join('\n'),
+  );
+}
 if (errors.length) {
   console.error('\n입력 내용에 문제가 있어 사이트를 갱신하지 않았습니다. 아래 항목을 고쳐 주세요:\n');
   errors.forEach((e) => console.error('✘', e));

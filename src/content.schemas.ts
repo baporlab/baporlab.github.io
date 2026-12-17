@@ -9,8 +9,17 @@ const categories = Object.keys(CATEGORY_LABEL) as [keyof typeof CATEGORY_LABEL, 
 type GroupKey = (typeof MEMBER_GROUPS)[number]['key'];
 const groups = MEMBER_GROUPS.map((g) => g.key) as [GroupKey, ...GroupKey[]];
 
-export const schemas = {
-  publications: z.object({
+// 관리 화면은 비워 둔 칸을 빈 글자('')로, 손으로 쓴 파일은 빈 값(null)으로 남길 수 있습니다.
+// 둘 다 "안 적음"으로 읽습니다. 이렇게 하지 않으면 날짜를 비운 논문 하나 때문에 사이트 전체가 만들어지지 않습니다.
+const dropEmpty = (v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x !== null))
+    : v;
+const entry = <T extends z.ZodRawShape>(shape: T) => z.preprocess(dropEmpty, z.object(shape));
+
+/** 칸 목록. 테스트가 관리 화면 설정과 비교할 때 씁니다. */
+export const shapes = {
+  publications: {
     doi: z.string().min(1),
     title: z.string().optional(),
     authors: z.array(z.string()).optional().default([]),
@@ -18,43 +27,53 @@ export const schemas = {
     date: z.coerce.date().optional(),
     news: z.boolean().optional().default(false),
     news_title: z.string().optional(),
-  }),
+  },
 
-  news: z.object({
+  news: {
     title: z.string().min(1),
     date: z.coerce.date(),
     category: z.enum(categories).default(DEFAULT_CATEGORY),
     link: z.string().optional(),
-  }),
+  },
 
-  members: z.object({
+  members: {
     name: z.string().min(1),
     group: z.enum(groups),
     role: z.string().optional().default(''),
     photo: z.string().optional(),
     email: z.string().optional(),
     order: z.number().optional().default(DEFAULT_ORDER),
-  }),
+  },
 
-  research: z.object({
+  research: {
     title: z.string().optional().default(''),
     image: z.string(),
     order: z.number().optional().default(DEFAULT_ORDER),
-  }),
+  },
 
   // 사이트 설정 → 홈 화면 (src/content/settings/home.yml)
-  home: z.object({
+  home: {
     headline: z.string().optional(),
     subheadline: z.string().optional(),
     intro: z.string().optional(),
     slides: z.array(z.object({ image: z.string() })).optional(),
-  }),
+  },
 
   // 사이트 설정 → 연락처·채용 안내 (src/content/settings/site.yml)
-  site: z.object({
+  site: {
     name: z.string().optional(),
     address: z.string().optional(),
     email: z.string().optional(),
     vacancies: z.string().optional(),
-  }),
+  },
+};
+
+/** 내용 파일 하나가 통과해야 하는 틀 */
+export const schemas = {
+  publications: entry(shapes.publications),
+  news: entry(shapes.news),
+  members: entry(shapes.members),
+  research: entry(shapes.research),
+  home: entry(shapes.home),
+  site: entry(shapes.site),
 };

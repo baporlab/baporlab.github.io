@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
+import fs from 'node:fs';
 import { ROOT, makeSite, removeSite, runNode } from './helpers.mjs';
 
 const SCRIPT = path.join(ROOT, 'scripts/check-content.mjs');
@@ -17,12 +18,15 @@ const GOOD = {
   'public/images/slider/s.png': '',
 };
 
-function check(changes = {}) {
+/** GOOD에 changes를 덮어쓴 가짜 사이트에서 검사를 돌립니다. actions: true면 GitHub Actions 안인 것처럼 돌립니다. */
+function check(changes = {}, { actions = false } = {}) {
   const files = { ...GOOD, ...changes };
   for (const [k, v] of Object.entries(files)) if (v === null) delete files[k];
   const dir = makeSite(files);
   try {
-    return runNode([SCRIPT], dir);
+    const summaryFile = path.join(dir, 'summary.md');
+    const r = runNode([SCRIPT], dir, actions ? { GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summaryFile } : undefined);
+    return { ...r, summary: fs.existsSync(summaryFile) ? fs.readFileSync(summaryFile, 'utf8') : '' };
   } finally {
     removeSite(dir);
   }
@@ -50,7 +54,7 @@ test('DOI가 비었거나 형식이 틀리면 막는다', () => {
 test('제목이 아직 없는 논문은 경고만 하고 통과한다', () => {
   const r = check({ 'src/content/publications/a.yml': 'doi: 10.1234/a\n' });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.err, /제목이 아직 없습니다/);
+  assert.match(r.err, /제목이 아직 없어 Publications 페이지에 나오지 않습니다/);
 });
 
 test('구성원 이름이 없거나 사진 파일이 없으면 막는다', () => {
@@ -127,4 +131,33 @@ test('실제 내용에는 경고가 없다', () => {
   const r = runNode([SCRIPT], ROOT);
   assert.equal(r.code, 0, r.err);
   assert.equal(r.err, '', '실제 내용에 경고가 생겼습니다. 내용을 고치거나, 틀린 경고면 검사를 고칩니다.');
+});
+
+// ───────── GitHub Actions 실행 화면에 드러내기 ─────────
+
+test('Actions: 제목 없는 논문은 노란 알림과 요약에 남고 배포는 막지 않는다', () => {
+  const r = check({ 'src/content/publications/a.yml': 'doi: 10.1234/a\n' }, { actions: true });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /^::warning title=내용 확인 필요::.*제목이 아직 없어/m);
+  assert.match(r.summary, /내용 확인이 필요합니다 \(사이트는 갱신했습니다\)/);
+  assert.match(r.summary, /\| 확인 \| .*publications\/a\.yml/);
+});
+
+test('Actions: 오류는 빨간 알림과 요약에 남고 배포를 막는다', () => {
+  const r = check({ 'public/images/team/kim.jpg': null }, { actions: true });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /^::error title=입력 내용 오류::.*사진 파일을 찾을 수 없습니다/m);
+  assert.match(r.summary, /사이트를 갱신하지 않았습니다/);
+});
+
+test('Actions: 문제가 없으면 알림도 요약도 남기지 않는다', () => {
+  const r = check({}, { actions: true });
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.out, /::(warning|error)/);
+  assert.equal(r.summary, '');
+});
+
+test('로컬 실행에서는 알림 문법(::warning)을 찍지 않는다', () => {
+  const r = check({ 'src/content/publications/a.yml': 'doi: 10.1234/a\n' });
+  assert.doesNotMatch(r.out, /::warning/);
 });
