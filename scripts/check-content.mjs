@@ -24,11 +24,15 @@ if (fs.existsSync(CMS_CONFIG)) {
     for (const f of c.files ?? []) cmsFields[f.file] = (f.fields ?? []).map((x) => x.name);
   }
 }
+/** 관리 화면에서 뺐지만 예전 파일에 남아 있을 수 있는 칸 (사이트는 쓰지 않음). 구성원의 옛 "표시 순서" 숫자 */
+const RETIRED_FIELDS = { 'src/content/members': ['order'] };
+
 function warnUnknownFields(file, data) {
   const known = cmsFields[file] ?? cmsFields[path.dirname(file)];
   if (!known || typeof data !== 'object') return;
+  const retired = RETIRED_FIELDS[path.dirname(file)] ?? [];
   for (const k of Object.keys(data)) {
-    if (!known.includes(k)) warnings.push(`${file}: "${k}"는 관리 화면에 없는 칸입니다. 오타가 아닌지 확인해 주세요.`);
+    if (!known.includes(k) && !retired.includes(k)) warnings.push(`${file}: "${k}"는 관리 화면에 없는 칸입니다. 오타가 아닌지 확인해 주세요.`);
   }
 }
 
@@ -91,6 +95,19 @@ for (const { file, data } of load('src/content/members')) {
   if (!imageExists(data.photo)) errors.push(`${file}: 사진 파일을 찾을 수 없습니다 (${data.photo}).`);
   warnImageType(file, data.photo);
   if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
+}
+
+// 구성원 순서 목록(사이트 설정 → 구성원 순서): 지운 구성원이 남아 있거나 같은 사람이 두 번 있으면 알림 (사이트는 무시하고 그려짐)
+{
+  const ids = new Set(load('src/content/members').map(({ file }) => path.basename(file).replace(/\.ya?ml$/, '')));
+  for (const { file, data } of load('src/content/settings').filter(({ file }) => /(^|\/)team\.ya?ml$/.test(file))) {
+    const seen = new Set();
+    for (const id of data.order ?? []) {
+      if (!ids.has(id)) warnings.push(`${file}: 구성원 순서에 없는 구성원(${id})이 있습니다. 지운 분이면 관리 화면 → 사이트 설정 → 구성원 순서에서 빼 주세요.`);
+      if (seen.has(id)) warnings.push(`${file}: 구성원 순서에 같은 분(${id})이 두 번 있습니다. 앞의 자리가 쓰입니다.`);
+      seen.add(id);
+    }
+  }
 }
 
 // 연구 이미지

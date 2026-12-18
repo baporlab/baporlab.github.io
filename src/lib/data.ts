@@ -2,7 +2,7 @@ import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
-import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, todayInKorea, uniqueByDoi } from './rules.mjs';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
@@ -106,9 +106,11 @@ export async function getOpenings(today = todayInKorea()) {
   return { open, closed };
 }
 
+/** 구성원: 직책 등급 순, 같은 등급 안에서는 사이트 설정 → 구성원 순서(team.yml) 순, 거기 없는 사람은 그 등급 끝 */
 export async function getMembers() {
   const all = await getCollection('members');
-  return all.map((e) => e.data).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ko'));
+  const order = (await getEntry('team', 'team'))?.data.order ?? [];
+  return sortMembers(all.map((e) => ({ ...e.data, id: e.id })), order);
 }
 
 export async function getResearch() {

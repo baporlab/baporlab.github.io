@@ -14,7 +14,7 @@
 
 | 무엇 | 파일 |
 |---|---|
-| 공통 규칙(DOI, 뉴스 분류, 구성원 구분, 모집 분야, 이미지 주소) | `src/lib/rules.mjs` |
+| 공통 규칙(DOI, 뉴스 분류, 구성원 구분·직책 순서, 모집 분야, 이미지 주소) | `src/lib/rules.mjs` |
 | 내용 파일의 틀 | `src/content.schemas.ts` |
 | 관리 화면의 입력 칸 | `public/admin/config.yml` (`tests/cms-config.test.mjs`가 위 두 곳과 비교) |
 | 빌드 전 입력 검사 | `scripts/check-content.mjs` |

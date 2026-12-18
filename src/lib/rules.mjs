@@ -73,9 +73,49 @@ export const MEMBER_GROUPS = /** @type {const} */ ([
   { key: 'alumni', label: 'Alumni' },
 ]);
 
+// ───────── 구성원 순서 ─────────
+
+/**
+ * 직책 등급. 구성원은 구분(교수·연구원·학생·행정·졸업생) 안에서 이 순서로 자동 정렬됩니다.
+ * 직책 글자(영어·한국어)를 위에서부터 맞춰 보고 처음 맞는 등급을 씁니다. 어디에도 안 맞으면 "연구원·기타".
+ * 같은 등급 안의 순서는 사이트 설정 → 구성원 순서(src/content/settings/team.yml)에서 끌어서 정합니다.
+ * 박사후연구원과 연구교수는 한 등급이라 둘 사이 순서도 끌어서 정합니다("교수"보다 먼저 맞춰 봅니다).
+ */
+export const ROLE_RANKS = /** @type {const} */ ([
+  { rank: 1, label: '박사후연구원·연구교수', pattern: /post-?doc|research\s+professor|박사후|연구\s*교수/i },
+  { rank: 0, label: '교수', pattern: /professor|director|교수|소장|단장/i },
+  { rank: 2, label: '박사과정', pattern: /ph\.?\s*d\.?\s*(student|candidate|course)|박사\s*과정|석박\s*통합/i },
+  { rank: 3, label: '석사과정', pattern: /m\.?\s*s\.?\s*(student|candidate|course)|master|석사\s*과정/i },
+  { rank: 4, label: '학부생·인턴', pattern: /undergrad|bachelor|b\.?\s*s\.?\s*student|intern|학부|인턴/i },
+  { rank: 6, label: '행정', pattern: /administrat|secretary|staff|행정|비서/i },
+]);
+/** 어느 등급에도 맞지 않는 직책(Researcher 등)의 등급 */
+export const OTHER_ROLE_RANK = 5;
+
+export const roleRank = (/** @type {unknown} */ role) =>
+  ROLE_RANKS.find((r) => r.pattern.test(String(role ?? '')))?.rank ?? OTHER_ROLE_RANK;
+
+/**
+ * 구성원을 직책 등급 순으로, 같은 등급 안에서는 순서 목록(order: 파일 이름 목록) 순으로 늘어놓습니다.
+ * 목록에 없는 사람(새로 추가한 구성원)은 같은 등급의 끝에 이름 순으로 붙습니다.
+ * @template {{ id: string, name: string, role?: string }} T
+ * @param {T[]} members
+ * @param {readonly string[]} [order]
+ * @returns {T[]}
+ */
+export function sortMembers(members, order = []) {
+  /** 파일 이름 → 목록에서의 자리 (같은 이름이 두 번 있으면 앞의 자리) */
+  const at = new Map();
+  order.forEach((id, i) => at.has(id) || at.set(id, i));
+  const place = (/** @type {T} */ m) => at.get(m.id) ?? Infinity;
+  return [...members].sort(
+    (a, b) => roleRank(a.role) - roleRank(b.role) || place(a) - place(b) || a.name.localeCompare(b.name, 'ko'),
+  );
+}
+
 // ───────── 표시 순서 ─────────
 
-/** 구성원·연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
+/** 연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
 export const DEFAULT_ORDER = 500;
 
 // ───────── 모집 공고 (Join us) ─────────

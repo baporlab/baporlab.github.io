@@ -14,4 +14,5 @@ export const collections = {
   // 설정은 파일마다 틀이 달라 따로 읽습니다.
   home: defineCollection({ loader: files('settings', 'home.{yml,yaml}'), schema: schemas.home }),
   site: defineCollection({ loader: files('settings', 'site.{yml,yaml}'), schema: schemas.site }),
+  team: defineCollection({ loader: files('settings', 'team.{yml,yaml}'), schema: schemas.team }),
 };

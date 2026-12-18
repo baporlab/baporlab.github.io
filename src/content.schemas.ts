@@ -52,7 +52,8 @@ export const shapes = {
     role: z.string().optional().default(''),
     photo: z.string().optional(),
     email: z.string().optional(),
-    order: z.number().optional().default(DEFAULT_ORDER),
+    // 예전 "표시 순서" 숫자. 이제 쓰지 않고(순서는 직책과 settings/team.yml로 정함), 남아 있는 파일을 위해 받기만 합니다.
+    order: z.number().optional(),
   },
 
   research: {
@@ -67,6 +68,11 @@ export const shapes = {
     subheadline: z.string().optional(),
     intro: z.string().optional(),
     slides: z.array(z.object({ image: z.string() })).optional(),
+  },
+
+  // 사이트 설정 → 구성원 순서 (src/content/settings/team.yml). 구성원 파일 이름을 같은 직책 안에서 보일 순서대로
+  team: {
+    order: z.array(z.string()).optional().default([]),
   },
 
   // 사이트 설정 → 연락처·채용 안내 (src/content/settings/site.yml)
@@ -86,5 +92,6 @@ export const schemas = {
   members: entry(shapes.members),
   research: entry(shapes.research),
   home: entry(shapes.home),
+  team: entry(shapes.team),
   site: entry(shapes.site),
 };

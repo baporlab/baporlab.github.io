@@ -99,10 +99,21 @@ test('관리 화면: 사이트에 꼭 필요한 칸은 관리 화면에서도 �
 });
 
 test('관리 화면: 표시 순서의 기본값이 사이트 기본값과 같다', () => {
-  assert.equal(field('members', 'order').default, DEFAULT_ORDER);
   assert.equal(field('research', 'order').default, DEFAULT_ORDER);
-  assert.equal(schemas.members.parse({ name: '김', group: 'staff' }).order, DEFAULT_ORDER);
   assert.equal(schemas.research.parse({ image: '/images/research/r.png' }).order, DEFAULT_ORDER);
+});
+
+test('관리 화면: 구성원은 숫자로 순서를 넣지 않고, 구성원 순서 목록에서 끌어서 정한다', () => {
+  assert.equal(collection('members').fields.find((f) => f.name === 'order'), undefined, '구성원 폼에 숫자 순서 칸이 남아 있습니다');
+  const team = collection('settings').files.find((f) => f.name === 'team');
+  assert.equal(team.file, 'src/content/settings/team.yml');
+  const list = team.fields.find((f) => f.name === 'order');
+  assert.equal(list.widget, 'list');
+  // 목록 값은 구성원 파일 이름(relation의 기본 값)이어야 사이트(src/lib/data.ts)가 알아봅니다.
+  assert.equal(list.field.widget, 'relation');
+  assert.equal(list.field.collection, 'members');
+  assert.equal(list.field.value_field, undefined);
+  assert.deepEqual(schemas.team.parse({}).order, []);
 });
 
 test('관리 화면: 비워도 되는 칸을 모두 빈 글자로 저장해도 틀을 통과한다 (관리 화면은 빈 칸을 \'\'로 저장함)', () => {

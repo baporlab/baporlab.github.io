@@ -208,7 +208,10 @@ collections:
   - name: members
     label: 구성원
     label_singular: 구성원
-    description: 졸업·퇴사한 분은 삭제하지 말고 "구분"을 "졸업생"으로 바꾸면 Alumni 목록으로 옮겨집니다.
+    description: >-
+      졸업·퇴사한 분은 삭제하지 말고 "구분"을 "졸업생"으로 바꾸면 Alumni 목록으로 옮겨집니다.
+      사이트에서는 직책 순(교수 → 박사후연구원·연구교수 → 박사과정 → 석사과정 → 학부생·인턴 → 연구원 → 행정)으로 자동 정렬되고,
+      새로 넣은 분은 같은 직책의 맨 끝에 나옵니다. 같은 직책 안의 순서는 "사이트 설정 → 구성원 순서"에서 끌어서 바꿉니다.
     folder: src/content/members
     extension: yml
     format: yml
@@ -220,9 +223,9 @@ collections:
     media_folder: /src/assets/images/team
     public_folder: /images/team
     sortable_fields:
-      fields: [order, name, group]
+      fields: [name, group, role]
       default:
-        field: order
+        field: name
         direction: ascending
     view_groups:
       - { label: 구분, field: group }
@@ -252,12 +255,6 @@ collections:
         label: 이메일 (선택)
         widget: string
         required: false
-      - name: order
-        label: 표시 순서
-        widget: number
-        value_type: int
-        default: 500
-        hint: 숫자가 작을수록 앞에 표시됩니다. (기존 구성원은 10, 20, 30… 순서)
 
   # ───────────────────────── 연구 ─────────────────────────
   - name: research
@@ -325,6 +322,26 @@ collections:
             minimal: true
             buttons: [bold, italic, link]
             editor_components: []
+      - name: team
+        label: 구성원 순서
+        file: src/content/settings/team.yml
+        fields:
+          - name: order
+            label: 같은 직책 안의 순서
+            hint: >-
+              사이트에서는 직책 순으로 자동 정렬되고, 같은 직책끼리는 이 목록 순서대로 나옵니다. 항목 왼쪽 손잡이를 끌어서 옮기세요.
+              새로 넣은 구성원은 이 목록에 없어도 같은 직책의 맨 끝에 나옵니다. 자리를 바꾸려면 "추가"로 넣고 끌어 옮기세요.
+            widget: list
+            collapsed: true
+            summary: "{{fields.member}}"
+            add_to_top: false
+            field:
+              name: member
+              label: 구성원
+              widget: relation
+              collection: members
+              search_fields: [name]
+              display_fields: ["{{name}} · {{role}}"]
       - name: site
         label: 연락처·채용 안내
         file: src/content/settings/site.yml

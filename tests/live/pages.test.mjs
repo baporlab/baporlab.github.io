@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { marked } from 'marked';
 import sharp from 'sharp';
 import { schemas } from '../../src/content.schemas.ts';
-import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, uniqueByDoi } from '../../src/lib/rules.mjs';
+import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, sortMembers, uniqueByDoi } from '../../src/lib/rules.mjs';
 import { ROOT, buildSite, pageFile, readContent, removeSite, squash, tags, textOf } from '../helpers.mjs';
 
 const PAGES = ['/', '/team/', '/research/', '/publications/', '/news/', '/vacancies/'];
@@ -34,7 +34,9 @@ const publications = uniqueByDoi(
     .map((e) => schemas.publications.parse(e.data)),
 );
 const news = load('news');
-const members = load('members');
+// 구성원은 파일 이름이 id입니다(사이트의 순서 목록 settings/team.yml이 이 이름을 씀).
+const members = readContent('members').map((e) => ({ ...schemas.members.parse(e.data), id: e.file.replace(/^members\/|\.ya?ml$/g, '') }));
+const teamOrder = settings.team?.order ?? [];
 const research = load('research');
 const day = (d) => d.toISOString().slice(0, 10);
 /** 꾸밈 글(마크다운)이 화면에 보일 때의 글자 */
@@ -162,7 +164,7 @@ test('뉴스: 날짜가 최신순이고 연도별 제목이 있다', () => {
   assert.deepEqual([...html.matchAll(/<h2>(\d{4})<\/h2>/g)].map((m) => m[1]), years);
 });
 
-test('구성원: 모든 구성원이 자기 구분 아래에 표시 순서대로 나온다', () => {
+test('구성원: 모든 구성원이 자기 구분 아래에 직책 순, 같은 직책은 구성원 순서 목록 순으로 나온다', () => {
   const html = site.page('/team/');
   const sections = Object.fromEntries([...html.matchAll(/<h2 id="(\w+)"[^>]*>([^<]*)<\/h2>([\s\S]*?)<\/section>/g)].map((m) => [m[1], { label: m[2], html: m[3] }]));
   const used = MEMBER_GROUPS.filter((g) => members.some((m) => m.group === g.key));
@@ -170,7 +172,7 @@ test('구성원: 모든 구성원이 자기 구분 아래에 표시 순서대로
   for (const g of used) {
     assert.equal(sections[g.key].label, g.label);
     const names = [...sections[g.key].html.matchAll(/<div class="name"[^>]*>([^<]*)<\/div>/g)].map((m) => textOf(m[1]));
-    const expected = members.filter((m) => m.group === g.key).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ko')).map((m) => squash(m.name));
+    const expected = sortMembers(members.filter((m) => m.group === g.key), teamOrder).map((m) => squash(m.name));
     assert.deepEqual(names, expected, `${g.label} 목록`);
   }
 });
