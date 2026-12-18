@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { marked } from 'marked';
 import sharp from 'sharp';
 import { schemas } from '../../src/content.schemas.ts';
-import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile } from '../../src/lib/rules.mjs';
+import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, uniqueByDoi } from '../../src/lib/rules.mjs';
 import { ROOT, buildSite, pageFile, readContent, removeSite, squash, tags, textOf } from '../helpers.mjs';
 
 const PAGES = ['/', '/team/', '/research/', '/publications/', '/news/', '/vacancies/'];
@@ -27,7 +27,12 @@ const settings = Object.fromEntries(
     return [name, schemas[name].parse(e.data)];
   }),
 );
-const publications = load('publications');
+// 같은 DOI가 두 파일에 있으면 사이트처럼 하나만 셉니다(src/lib/data.ts, 파일 이름 순으로 앞의 것·제목 있는 것).
+const publications = uniqueByDoi(
+  readContent('publications')
+    .sort((a, b) => a.file.localeCompare(b.file))
+    .map((e) => schemas.publications.parse(e.data)),
+);
 const news = load('news');
 const members = load('members');
 const research = load('research');

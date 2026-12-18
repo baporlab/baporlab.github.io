@@ -2,7 +2,7 @@
 // 관리 화면(브라우저, doi-autofill.js)과 배포 때 자동 입력(Node, scripts/fill-doi.mjs)이 함께 씁니다.
 // 그래서 브라우저와 Node 양쪽에서 도는 순수 함수만 둡니다(import 없음).
 //
-// normalizeDoi와 AUTOFILL_FIELDS는 src/lib/rules.mjs에도 있습니다. 사이트 빌드는 public/ 안의 파일을
+// normalizeDoi, DOI_PATTERN, AUTOFILL_FIELDS는 src/lib/rules.mjs에도 있습니다. 사이트 빌드는 public/ 안의 파일을
 // 불러올 수 없어서 두 곳에 두고, 값이 같은지는 tests/crossref.test.mjs가 확인합니다.
 
 /** Crossref로 채우는 칸 */
@@ -15,6 +15,9 @@ export const normalizeDoi = (/** @type {unknown} */ doi) =>
     .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
     .replace(/^doi:\s*/i, '')
     .trim();
+
+/** 정리한 DOI가 맞는 모양인지 (10.으로 시작). 관리 화면의 미리 찾기가 씁니다. */
+export const DOI_PATTERN = /^10\.\d{4,9}\/\S+$/;
 
 /** 없는 값, 빈 글자, 빈 목록만 비었다고 봅니다. */
 export const isEmpty = (/** @type {unknown} */ v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
