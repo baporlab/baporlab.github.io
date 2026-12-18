@@ -215,3 +215,28 @@ test('이미지: 브라우저가 못 보여 줄 수 있는 형식(HEIC 등)은 �
   assert.match(r.err, /이 이미지 형식은 화면에 안 보일 수 있습니다/);
   assert.doesNotMatch(check().err, /이미지 형식/);
 });
+
+test('날짜: 달력에 없는 뉴스 날짜·논문 게재일은 막고, 있는 날짜와 시간까지 적은 날짜는 받는다', () => {
+  const bad = check({
+    'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2026-02-31\n---\n',
+    'src/content/publications/a.yml': 'doi: 10.1234/a\ntitle: A\ndate: 2026-13-01\n',
+  });
+  assert.equal(bad.code, 1);
+  assert.match(bad.err, /2026-01-01\.md: 뉴스 날짜가 .*달력에 없는 날짜입니다 \(2026-02-31\)/);
+  assert.match(bad.err, /a\.yml: 게재일이 .*달력에 없는 날짜입니다 \(2026-13-01\)/);
+  const good = check({
+    'src/content/news/2026-01-01.md': '---\ntitle: 소식\ndate: 2024-02-29T09:00:00.000Z\n---\n',
+    'src/content/publications/a.yml': 'doi: 10.1234/a\ntitle: A\ndate: 2026-03-09\n',
+  });
+  assert.equal(good.code, 0, good.err);
+});
+
+test('윈도우 줄 끝(CRLF)으로 저장한 뉴스·공고도 제대로 읽는다', () => {
+  const crlf = (s) => s.replace(/\n/g, '\r\n');
+  const r = check({
+    'src/content/news/2026-01-01.md': crlf('---\ntitle: 소식\ndate: 2026-01-01\n---\n\n본문\n'),
+    'src/content/openings/o.md': crlf('---\ntitle: 모집\ndeadline: 2026-02-30\n---\n'),
+  });
+  assert.doesNotMatch(r.err, /뉴스 제목이 비어 있습니다|뉴스 날짜가 비어 있습니다|공고 제목이 비어 있습니다/);
+  assert.match(r.err, /o\.md: 마감일이 .*\(2026-02-30\)/, '앞부분을 읽어야 마감일 검사도 합니다');
+});

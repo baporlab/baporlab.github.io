@@ -1,7 +1,7 @@
 // 사이트를 만들기 전에 흔한 입력 실수를 찾아 알려줍니다.
 //
 // 막는 것(오류, 사이트를 갱신하지 않음): 그대로 내보내면 페이지가 깨지거나 빌드가 실패하는 것
-//   - 파일 형식 오류, DOI 없음·형식 틀림·중복, 이름·제목·날짜 없음, 없는 이미지 파일,
+//   - 파일 형식 오류, DOI 없음·형식 틀림·중복, 이름·제목·날짜 없음, 달력에 없는 날짜, 없는 이미지 파일,
 //     모집 공고의 제목 없음·마감일이 날짜가 아님·목록에 없는 모집 분야
 // 알리기만 하는 것(경고, 사이트는 갱신함): 페이지는 만들어지지만 한 번 확인이 필요한 것
 //   - 제목이 아직 없는 논문, 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성), 브라우저가 못 보여 줄 수 있는 이미지 형식
@@ -41,7 +41,8 @@ function load(dir, exts = /\.ya?ml$/) {
     const file = path.join(dir, f);
     try {
       const raw = fs.readFileSync(file, 'utf8');
-      const text = f.endsWith('.md') ? (raw.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') : raw;
+      // 윈도우에서 만든 파일(줄 끝 CRLF)도 사이트(src/lib/data.ts)처럼 읽습니다.
+      const text = f.endsWith('.md') ? (raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '') : raw;
       const data = parse(text) ?? {};
       warnUnknownFields(file, data);
       return { file, data };
@@ -62,6 +63,16 @@ function warnImageType(file, url) {
   }
 }
 
+// 2027-02-31처럼 모양은 맞지만 달력에 없는 날짜는 받지 않습니다(자바스크립트는 3월 3일로 읽어 버립니다).
+function isDate(v) {
+  if (v instanceof Date) return !Number.isNaN(v.getTime());
+  const day = String(v).match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (!day || Number.isNaN(new Date(String(v)).getTime())) return false;
+  const d = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+}
+const DATE_HELP = '2027-01-31 처럼 적어 주세요.';
+
 // 논문: 중복 DOI
 const seen = new Map();
 for (const { file, data } of load('src/content/publications')) {
@@ -70,6 +81,7 @@ for (const { file, data } of load('src/content/publications')) {
   if (!isDoi(doi)) errors.push(`${file}: DOI 형식이 올바르지 않습니다 (${data.doi}). 예: 10.1007/s10877-026-01427-x`);
   if (seen.has(doi)) errors.push(`같은 DOI(${doi})가 두 번 등록되어 있습니다: ${seen.get(doi)} / ${file}`);
   seen.set(doi, file);
+  if (data.date && !isDate(data.date)) errors.push(`${file}: 게재일이 날짜가 아니거나 달력에 없는 날짜입니다 (${data.date}). ${DATE_HELP}`);
   if (!data.title) warnings.push(`${file}: 제목이 아직 없어 Publications 페이지에 나오지 않습니다 (DOI 자동 입력 전이면 정상입니다. 계속 이러면 DOI를 확인하거나 제목을 직접 입력해 주세요).`);
 }
 
@@ -100,21 +112,14 @@ for (const { file, data } of load('src/content/settings')) {
 for (const { file, data } of load('src/content/news', /\.md$/)) {
   if (!data.title) errors.push(`${file}: 뉴스 제목이 비어 있습니다.`);
   if (!data.date) errors.push(`${file}: 뉴스 날짜가 비어 있습니다.`);
+  else if (!isDate(data.date)) errors.push(`${file}: 뉴스 날짜가 날짜가 아니거나 달력에 없는 날짜입니다 (${data.date}). ${DATE_HELP}`);
   if (data.link && !looksLikeLink(data.link)) warnings.push(`${file}: 관련 링크가 주소 모양이 아닙니다 (${data.link}). https:// 로 시작하는 주소를 넣어 주세요.`);
 }
 
 // 모집 공고
-// 2027-02-31처럼 모양은 맞지만 달력에 없는 날짜는 받지 않습니다(자바스크립트는 3월 3일로 읽어 버립니다).
-function isDate(v) {
-  if (v instanceof Date) return !Number.isNaN(v.getTime());
-  const day = String(v).match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-  if (!day || Number.isNaN(new Date(String(v)).getTime())) return false;
-  const d = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
-}
 for (const { file, data } of load('src/content/openings', /\.md$/)) {
   if (!data.title) errors.push(`${file}: 공고 제목이 비어 있습니다.`);
-  if (data.deadline && !isDate(data.deadline)) errors.push(`${file}: 마감일이 날짜가 아니거나 달력에 없는 날짜입니다 (${data.deadline}). 2027-01-31 처럼 적어 주세요.`);
+  if (data.deadline && !isDate(data.deadline)) errors.push(`${file}: 마감일이 날짜가 아니거나 달력에 없는 날짜입니다 (${data.deadline}). ${DATE_HELP}`);
   if (data.position && !(data.position in OPENING_POSITIONS)) {
     errors.push(`${file}: 모집 분야가 목록에 없습니다 (${data.position}). ${Object.keys(OPENING_POSITIONS).join(', ')} 중 하나여야 합니다.`);
   }
