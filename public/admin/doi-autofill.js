@@ -193,6 +193,42 @@ const removeAuthorButton = (/** @type {HTMLInputElement} */ input) =>
     (b) => !b.dataset.action && !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-haspopup') && !b.closest('section[data-key-path^="authors."]'),
   );
 
+/** 저자 항목 수(접혀 있어도 셈) */
+const authorItemCount = () => editorSection('authors')?.querySelectorAll('[draggable]').length ?? 0;
+
+/**
+ * 저자 목록의 "모두 펼치기"·"모두 접기" 버튼. 화면 언어와 관계없이 찾으려고 글자 대신 모양으로 찾습니다:
+ * 항목 목록(…-item-list. 지운 항목의 "복원" 버튼도 여기 있음) 밖에 있고, 설명(aria-label)과 아이콘이 없는 글자 버튼 두 개
+ * (앞이 펼치기, 뒤가 접기). 두 개가 아니면 찾지 못한 것으로 봅니다.
+ */
+function authorToggleButtons() {
+  const buttons = [...(editorSection('authors')?.querySelectorAll('button') ?? [])].filter(
+    (b) =>
+      !b.closest('[id$="-item-list"]') &&
+      !b.closest('[draggable]') &&
+      !b.hasAttribute('aria-label') &&
+      ![...b.querySelectorAll('span')].some((x) => x.className.includes('icon')),
+  );
+  return buttons.length === 2 ? { expand: buttons[0], collapse: buttons[1] } : null;
+}
+
+/**
+ * 저자 항목을 모두 펼칩니다. 접힌 항목은 입력란이 없어 값을 읽거나 넣을 수 없기 때문입니다.
+ * @returns {Promise<{ visible: boolean, clicked: boolean }>} 다 보이는지, 이 함수가 펼쳤는지
+ */
+async function expandAuthors() {
+  const toggles = authorToggleButtons();
+  const clicked = !!toggles && !toggles.expand.disabled;
+  if (clicked) toggles.expand.click();
+  return { visible: await waitFor(() => authorInputs().length === authorItemCount()), clicked };
+}
+
+/** 저자 항목을 모두 접습니다(저자가 많아도 화면이 길어지지 않게). */
+function collapseAuthors() {
+  const toggles = authorToggleButtons();
+  if (toggles && !toggles.collapse.disabled) toggles.collapse.click();
+}
+
 /** 조건이 맞을 때까지 화면이 바뀌기를 몇 번 기다립니다. */
 async function waitFor(/** @type {() => boolean} */ ok, frames = 20) {
   for (let i = 0; i < frames && !ok(); i++) await nextFrame();
@@ -327,8 +363,14 @@ async function fillFields(
   const done = [];
   const missed = [];
   const inputs = { title: fieldInput('title'), journal: fieldInput('journal'), date: fieldInput('date') };
+  // 접힌 저자는 입력란이 없어 비었다고 잘못 볼 수 있으므로 먼저 펼칩니다. 다 펼치지 못하면 저자 칸은 건드리지 않습니다.
+  const expanded = await expandAuthors();
   const current = { title: inputs.title?.value, journal: inputs.journal?.value, date: inputs.date?.value, authors: authorInputs().map((x) => x.value) };
   const plan = planFill(meta, current, filled);
+  if (!expanded.visible && plan.authors) {
+    delete plan.authors;
+    missed.push('authors');
+  }
   for (const k of /** @type {const} */ (['title', 'journal', 'date'])) {
     const want = plan[k];
     const input = inputs[k];
@@ -347,6 +389,8 @@ async function fillFields(
       missed.push('authors');
     }
   }
+  // 저자를 채웠거나 확인하려고 펼쳤으면 다시 접어 둡니다(펼쳐 보려면 "모두 펼치기"). 담당자가 펼쳐 둔 목록은 그대로.
+  if (authorItemCount() && (done.includes('authors') || expanded.clicked)) collapseAuthors();
   return { done, missed };
 }
 
