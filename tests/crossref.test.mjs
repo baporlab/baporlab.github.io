@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as shared from '../public/admin/crossref.js';
-import { NOTICE, autofill as autofillWith, lookup, onPreSave, savedText, statusText } from '../public/admin/doi-autofill.js';
+import { NOTICE, autofill as autofillWith, lookup, onPreSave, planFill, savedText, statusText } from '../public/admin/doi-autofill.js';
 import * as fillDoi from '../scripts/fill-doi.mjs';
 import { AUTOFILL_FIELDS, DOI_PATTERN, normalizeDoi } from '../src/lib/rules.mjs';
 
@@ -121,6 +121,25 @@ test('미리 찾기 표시: 찾음은 제목 일부와 연도·저널, 못 찾�
 test('저장한 뒤 알림: 목록은 게재일 순서라 논문이 어느 날짜 자리에 있는지 알린다', () => {
   assert.equal(savedText({ doi: '10.1/a', title: 'Short', date: '2019-07-06' }), '저장했습니다: "Short". 논문 목록은 게재일 순서라 이 논문은 2019-07-06 자리에 있습니다.');
   assert.match(savedText({ doi: '10.1/a', title: '', date: '' }), /^저장했습니다: DOI 10\.1\/a\. 게재일이 아직 없어/);
+});
+
+test('미리 채우기: 빈 칸만 채우고, 직접 쓴 값은 그대로 둔다', () => {
+  const empty = { title: '', journal: '', date: '', authors: [] };
+  assert.deepEqual(planFill(META, empty, {}), META);
+  assert.deepEqual(planFill(META, { title: '내 제목', journal: '', date: '2026-01-01', authors: ['나'] }, {}), { journal: META.journal });
+  // 저자 항목만 만들어 두고 비운 경우도 빈 칸
+  assert.deepEqual(planFill(META, { ...empty, authors: ['', ''] }, {}).authors, META.authors);
+  // 이미 같은 값이면 다시 넣지 않음
+  assert.deepEqual(planFill(META, META, META), {});
+  // 찾은 값이 비면 넣지 않음
+  assert.deepEqual(planFill({ title: '', authors: [], journal: '', date: undefined }, empty, {}), {});
+});
+
+test('미리 채우기: DOI를 바꾸면 앞서 미리 채운 칸은 새 값으로, 그사이 사람이 고친 칸은 그대로', () => {
+  const old = { title: 'Old', journal: 'Old J', date: '2020-01-01', authors: ['A', 'B'] };
+  const now = { ...old, journal: '고친 저널' };
+  assert.deepEqual(planFill(META, now, old), { title: META.title, date: META.date, authors: META.authors });
+  assert.deepEqual(planFill(META, { ...old, authors: ['A', 'B', 'C'] }, old).authors, undefined, '저자를 더했으면 그대로');
 });
 
 test('저장 직전 이벤트: 논문만 바꾸고, 바꾼 칸을 CMS의 data에 넣어 돌려준다', async (t) => {

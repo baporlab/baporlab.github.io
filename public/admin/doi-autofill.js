@@ -1,15 +1,18 @@
 // 관리 화면의 논문 입력을 돕습니다. 담당자가 배포를 기다리지 않고 바로 내용을 확인할 수 있게 하려는 것입니다.
 //
 // 1. 입력 중 미리 찾기: DOI 칸 아래에 "찾는 중..." → "찾았습니다: 제목" / "찾지 못했습니다"를 보여 줍니다.
+//    찾으면 그 자리에서 빈 칸(제목, 저자, 저널, 게재일)을 채웁니다. 저장 전이라 미리 보기에도 바로 보입니다.
 //    주소째(https://doi.org/...) 붙여 넣으면 칸에서 바로 DOI만 남깁니다(같은 DOI 저장 막기 unique가 알아보도록).
 // 2. 저장할 때 채우기: CMS의 저장 직전 이벤트(preSave)에서 빈 칸(제목, 저자, 저널, 게재일)만 Crossref로 채웁니다.
 // 3. 저장한 뒤 알림: 목록은 게재일 순서라 오래된 논문은 목록 아래쪽에 들어갑니다. 어디에 있는지 알려 줍니다(postSave).
 //
 // - 이미 적힌 값은 덮어쓰지 않습니다(배포 때 자동 입력 scripts/fill-doi.mjs와 같은 규칙, crossref.js를 함께 씀).
 // - 정보를 가져오지 못해도 저장은 막지 않습니다. 화면에 짧게 알리고, 배포 때 fill-doi가 한 번 더 시도합니다.
-// - 1은 CMS의 입력 칸 모양(section[data-key-path="doi"])을 찾아 덧붙입니다. CMS를 올려 모양이 바뀌면 표시만 안 나오고
-//   저장과 채우기는 그대로 됩니다. 커스텀 위젯(registerFieldType)을 쓰지 않는 이유: 기본 칸에만 있는 같은 DOI 막기(unique)가
-//   빠지고, 등록이 깨지면 관리 화면 전체가 열리지 않습니다. CMS를 올릴 때는 README "관리 화면(CMS) 버전 올리기"의 확인을 따릅니다.
+// - 1은 CMS의 입력 칸(section[data-key-path="…"] 안의 input)을 찾아, 사람이 입력한 것처럼 값과 input 이벤트를 보냅니다.
+//   CMS는 다른 칸을 채우는 공개 방법이 없습니다(커스텀 위젯은 자기 칸만 바꿀 수 있고, 내부 저장소는 밖에 열려 있지 않음).
+//   CMS를 올려 칸 모양이 바뀌면 표시·미리 채우기만 안 되고, 저장과 저장 때 채우기(2)는 그대로 됩니다.
+//   커스텀 위젯(registerFieldType)을 쓰지 않는 이유: 기본 칸에만 있는 같은 DOI 막기(unique)가 빠지고,
+//   등록이 깨지면 관리 화면 전체가 열리지 않습니다. CMS를 올릴 때는 README "관리 화면(CMS) 버전 올리기"의 확인을 따릅니다.
 import { AUTOFILL_FIELDS, DOI_PATTERN, isEmpty, metaFromCrossref, normalizeDoi } from './crossref.js';
 
 const API = 'https://api.crossref.org/works/';
@@ -153,16 +156,204 @@ export function onPostSave(/** @type {{ entry: { get(key: string): any } }} */ {
 
 const STATUS_ID = 'doi-lookup-status';
 
-/** 칸의 값을 바꾸고 CMS에 알립니다(사람이 입력한 것처럼 input 이벤트를 보냄). */
+/** 칸의 값을 바꾸고 CMS에 알립니다(사람이 입력한 것처럼 input·change 이벤트를 보냄). */
 function setInputValue(/** @type {HTMLInputElement} */ input, /** @type {string} */ value) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** CMS가 화면을 다시 그릴 때까지 잠깐 기다립니다. */
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+/** 편집 칸(입력란이나 버튼이 있는 쪽. 미리 보기 쪽에도 같은 표시가 있지만 글자만 있음) */
+const editorSection = (/** @type {string} */ key) =>
+  [...document.querySelectorAll(`section[data-key-path="${key}"]`)].find((s) => s.querySelector('input, button'));
+
+/** @returns {HTMLInputElement | null} */
+const fieldInput = (/** @type {string} */ key) => editorSection(key)?.querySelector('input[type="text"], input[type="date"]') ?? null;
+
+/** 저자 목록의 입력란들(순서대로) */
+const authorInputs = () =>
+  [...document.querySelectorAll('section[data-key-path^="authors."]')]
+    .filter((s) => /^authors\.\d+$/.test(s.dataset.keyPath ?? '') && s.querySelector('input'))
+    .sort((a, b) => Number(a.dataset.keyPath?.split('.')[1]) - Number(b.dataset.keyPath?.split('.')[1]))
+    .map((s) => /** @type {HTMLInputElement} */ (s.querySelector('input[type="text"]')))
+    .filter(Boolean);
+
+/** 저자 목록의 "추가" 버튼. 화면 언어와 관계없이 찾으려고 글자 대신 아이콘(add)과 위치로 찾습니다. */
+const addAuthorButton = () =>
+  [...(editorSection('authors')?.querySelectorAll('button') ?? [])].find(
+    (b) => !b.closest('[draggable]') && [...b.querySelectorAll('span')].some((x) => x.textContent?.trim() === 'add'),
+  );
+
+/** 저자 항목 하나의 "제거" 버튼: 순서·옵션·접기 버튼이 아닌 것 */
+const removeAuthorButton = (/** @type {HTMLInputElement} */ input) =>
+  [...(input.closest('[draggable]')?.querySelectorAll('button') ?? [])].find(
+    (b) => !b.dataset.action && !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-haspopup') && !b.closest('section[data-key-path^="authors."]'),
+  );
+
+/** 조건이 맞을 때까지 화면이 바뀌기를 몇 번 기다립니다. */
+async function waitFor(/** @type {() => boolean} */ ok, frames = 20) {
+  for (let i = 0; i < frames && !ok(); i++) await nextFrame();
+  return ok();
+}
+
+/**
+ * 이 기능이 넣은 저자 항목과 빈 항목을 뒤에서부터 지웁니다. 채우다 막혔을 때 부릅니다.
+ * 빈 항목이 남으면 필수 칸이라 저장이 막히고, 일부만 남으면 저장 때 채우기(preSave)가 빈 칸으로 보지 않아 모자란 채 저장되기 때문입니다.
+ * 그사이 담당자가 쓴 값(ours에 없는 값)을 만나면 거기서 멈춥니다(사람이 쓴 값은 지우지 않음).
+ */
+async function clearAuthors(/** @type {Set<string>} */ ours) {
+  for (let guard = 0; guard < 200; guard++) {
+    const last = authorInputs().at(-1);
+    if (!last) return true;
+    if (last.value !== '' && !ours.has(last.value)) return false;
+    const before = authorInputs().length;
+    const button = removeAuthorButton(last);
+    if (!button) return false;
+    button.click();
+    if (!(await waitFor(() => authorInputs().length < before))) return false;
+  }
+  return false;
+}
+
+/**
+ * 저자 목록을 list로 맞춥니다. 항목을 하나씩 더하면서 바로 값을 넣고, 남는 항목은 지웁니다.
+ * 중간에 막히거나 그사이 DOI가 바뀌면 저자 칸을 비워 false를 돌려줍니다(그러면 다음 미리 채우기나 저장 때 preSave가 채움).
+ */
+async function setAuthors(
+  /** @type {string[]} */ list,
+  /** @type {() => boolean} */ stale,
+  /** @type {string[] | undefined} */ previous,
+) {
+  /** 이 기능이 넣었거나 넣을 값: 앞서 미리 채운 값과 이번 값 */
+  const ours = new Set([...(previous ?? []), ...list]);
+  try {
+    for (let i = 0; i < list.length; i++) {
+      if (stale()) throw new Error('그사이 DOI가 바뀜');
+      if (authorInputs().length <= i) {
+        const button = addAuthorButton();
+        if (!button) throw new Error('저자 추가 버튼 없음');
+        button.click();
+        if (!(await waitFor(() => authorInputs().length > i))) throw new Error('저자 항목이 늘지 않음');
+      }
+      const input = authorInputs()[i];
+      if (input.value !== list[i]) setInputValue(input, list[i]);
+    }
+    while (authorInputs().length > list.length) {
+      if (stale()) throw new Error('그사이 DOI가 바뀜');
+      const before = authorInputs().length;
+      const button = removeAuthorButton(/** @type {HTMLInputElement} */ (authorInputs().at(-1)));
+      if (!button) throw new Error('저자 제거 버튼 없음');
+      button.click();
+      if (!(await waitFor(() => authorInputs().length < before))) throw new Error('저자 항목이 줄지 않음');
+    }
+    await nextFrame();
+    if (sameList(authorInputs().map((x) => x.value), list)) return true;
+    throw new Error('저자 값이 맞지 않음');
+  } catch (e) {
+    console.warn('[doi-autofill] 저자 칸을 채우지 못했습니다', e);
+    await clearAuthors(ours);
+    return false;
+  }
+}
+
+const sameList = (/** @type {string[]} */ a, /** @type {string[] | undefined} */ b) => !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * 미리 찾은 정보로 채울 칸을 고릅니다. 빈 칸, 또는 앞서 이 기능이 넣고 아무도 고치지 않은 칸만 고릅니다(직접 쓴 값은 그대로).
+ * @param {{ title: string, authors: string[], journal: string, date?: string }} meta Crossref에서 찾은 값
+ * @param {{ title?: string, authors?: string[], journal?: string, date?: string }} current 지금 화면의 값
+ * @param {{ title?: string, authors?: string[], journal?: string, date?: string }} filled 앞서 이 기능이 넣은 값
+ * @returns {{ title?: string, authors?: string[], journal?: string, date?: string }} 채울 칸과 값
+ */
+export function planFill(meta, current, filled) {
+  /** @type {Record<string, any>} */
+  const plan = {};
+  for (const k of /** @type {const} */ (['title', 'journal', 'date'])) {
+    const want = meta[k];
+    const now = current[k] ?? '';
+    if (want && now !== want && (now === '' || now === filled[k])) plan[k] = want;
+  }
+  const now = current.authors ?? [];
+  const replaceable = now.every((v) => v === '') || sameList(now, filled.authors);
+  if (meta.authors.length && replaceable && !sameList(now, meta.authors)) plan.authors = meta.authors;
+  return plan;
+}
+
+/**
+ * 편집 화면의 빈 칸을 채웁니다. 칸을 찾지 못하거나 값이 들어가지 않으면 그 칸은 건너뜁니다(저장 때 preSave가 채움).
+ * @param {ReturnType<typeof metaFromCrossref>} meta
+ * @param {Record<string, any>} filled 앞서 넣은 값(이 함수가 고침)
+ * @param {() => boolean} stale 그사이 DOI를 다시 입력했으면 true. 그러면 남은 칸은 채우지 않고 멈춥니다.
+ * @returns {Promise<{ done: string[], missed: string[] }>}
+ */
+async function fillForm(meta, filled, stale) {
+  // 저자 추가 버튼을 누르면 CMS가 새 항목으로 화면을 내립니다. 담당자가 보던 자리와 입력 중이던 칸을 끝나고 되돌립니다.
+  const active = document.activeElement;
+  const scrollers = scrollParents(fieldInput('doi') ?? document.body).map((el) => /** @type {const} */ ([el, el.scrollTop]));
+  const restore = () => {
+    // 담당자가 그사이 다른 칸을 눌렀으면 그대로 둡니다. CMS가 저자 항목으로 옮긴 경우만 되돌립니다.
+    const now = document.activeElement;
+    const movedByCms = !now || now === document.body || !!now.closest('section[data-key-path^="authors"]');
+    if (!movedByCms || now === active) return;
+    if (active instanceof HTMLElement && active.isConnected) active.focus({ preventScroll: true });
+    for (const [el, top] of scrollers) el.scrollTop = top;
+  };
+  try {
+    return await fillFields(meta, filled, stale);
+  } finally {
+    // CMS가 새 항목으로 옮기는 동작(부드러운 스크롤)이 조금 늦게 끝나므로 두 번 되돌립니다.
+    restore();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    restore();
+  }
+}
+
+/** 화면을 내릴 수 있는 바깥 상자들 */
+function scrollParents(/** @type {HTMLElement} */ el) {
+  const out = [];
+  for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight) out.push(n);
+  return out;
+}
+
+/** fillForm의 본체: 칸마다 값을 넣고 들어갔는지 확인합니다. */
+async function fillFields(
+  /** @type {ReturnType<typeof metaFromCrossref>} */ meta,
+  /** @type {Record<string, any>} */ filled,
+  /** @type {() => boolean} */ stale,
+) {
+  const done = [];
+  const missed = [];
+  const inputs = { title: fieldInput('title'), journal: fieldInput('journal'), date: fieldInput('date') };
+  const current = { title: inputs.title?.value, journal: inputs.journal?.value, date: inputs.date?.value, authors: authorInputs().map((x) => x.value) };
+  const plan = planFill(meta, current, filled);
+  for (const k of /** @type {const} */ (['title', 'journal', 'date'])) {
+    const want = plan[k];
+    const input = inputs[k];
+    if (!want || stale()) continue;
+    if (!input) { missed.push(k); continue; }
+    setInputValue(input, want);
+    await nextFrame();
+    if (input.value === want) { filled[k] = want; done.push(k); } else missed.push(k);
+  }
+  if (plan.authors && !stale()) {
+    if (await setAuthors(plan.authors, stale, filled.authors)) {
+      filled.authors = plan.authors;
+      done.push('authors');
+    } else {
+      delete filled.authors;
+      missed.push('authors');
+    }
+  }
+  return { done, missed };
 }
 
 /** 논문 편집 화면의 DOI 칸을 찾아, 처음 보는 칸이면 미리 찾기를 붙입니다. */
 function enhanceDoiField() {
   if (!location.hash.startsWith(`#/collections/${COLLECTION}/`)) return;
-  const section = document.querySelector('section[data-key-path="doi"]');
+  const section = editorSection('doi');
   const input = section?.querySelector('input[type="text"]');
   if (!section || !(input instanceof HTMLInputElement) || input.dataset.doiLookup) return;
   input.dataset.doiLookup = 'on';
@@ -181,6 +372,10 @@ function enhanceDoiField() {
 
   let timer = 0;
   let turn = 0;
+  /** 이 편집 화면에서 미리 채우기로 넣은 값. 그대로 남아 있는 칸은 DOI를 바꾸면 새 값으로 바꿉니다. */
+  const filled = {};
+  /** 미리 채우기는 한 번에 하나씩 합니다(앞의 것이 멈추고 저자 칸을 비운 뒤에 다음 것). */
+  let filling = Promise.resolve();
   const check = async () => {
     const doi = normalizeDoi(input.value);
     const mine = ++turn;
@@ -189,6 +384,20 @@ function enhanceDoiField() {
     const r = await lookup(doi);
     if (mine !== turn) return; // 그사이 다시 입력함
     show(statusText(r), r.status === 'found' && r.meta.title ? '#1a6b2f' : '#8a5a00');
+    if (r.status !== 'found') return;
+    const stale = () => mine !== turn;
+    const run = filling.then(() => (stale() ? null : fillForm(r.meta, filled, stale)));
+    filling = run.then(() => undefined, () => undefined);
+    try {
+      const result = await run;
+      if (!result || stale()) return;
+      const { done, missed } = result;
+      const note = [done.length ? '빈 칸을 채웠습니다.' : '', missed.length ? '일부 칸은 저장할 때 채웁니다.' : ''].filter(Boolean).join(' ');
+      if (note) show(`${statusText(r)} ${note}`, '#1a6b2f');
+    } catch (e) {
+      // 화면 모양이 달라 채우지 못해도 저장 때 preSave가 빈 칸을 채웁니다.
+      console.warn('[doi-autofill] 미리 채우기를 하지 못했습니다', e);
+    }
   };
   // 주소째 넣었으면 DOI만 남깁니다. 저장된 DOI와 글자가 같아져 같은 DOI 막기(unique)가 알아봅니다.
   const tidy = () => {
@@ -196,6 +405,7 @@ function enhanceDoiField() {
     if (doi !== input.value) setInputValue(input, doi);
   };
   input.addEventListener('input', () => {
+    turn++; // 진행 중인 미리 찾기·채우기는 이 순간부터 낡은 것
     clearTimeout(timer);
     timer = window.setTimeout(check, TYPING_PAUSE_MS);
   });
