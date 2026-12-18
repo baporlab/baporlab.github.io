@@ -16,6 +16,8 @@ const UA = 'BAPORLabWebsite/1.0 (+https://baporlab.github.io)';
 // 테스트에서는 가짜 Crossref 주소와 짧은 대기 시간을 넣습니다.
 const API = process.env.CROSSREF_API ?? 'https://api.crossref.org/works/';
 const RETRY_MS = Number(process.env.CROSSREF_RETRY_MS ?? 1500);
+// 한 번 물을 때 기다리는 최대 시간. Crossref가 응답하지 않아도 배포가 오래 멈추지 않게 합니다.
+const TIMEOUT_MS = Number(process.env.CROSSREF_TIMEOUT_MS ?? 15000);
 const TRIES = 3;
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -50,7 +52,8 @@ async function lookup(doi) {
   for (let attempt = 0; attempt < TRIES; attempt++) {
     if (attempt) await sleep(RETRY_MS * attempt);
     try {
-      const res = await fetch(`${API}${encodeURIComponent(doi)}`, { headers: { 'User-Agent': UA } });
+      // 시간 제한은 응답 본문을 다 받을 때까지 걸립니다.
+      const res = await fetch(`${API}${encodeURIComponent(doi)}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (res.status === 404) throw new DoiNotFound('Crossref에 없는 DOI');
       if (!res.ok) throw new Error(`Crossref ${res.status}`);
       const m = (await res.json()).message;
@@ -62,7 +65,7 @@ async function lookup(doi) {
       };
     } catch (e) {
       if (e instanceof DoiNotFound) throw e;
-      last = e;
+      last = e?.name === 'TimeoutError' ? new Error(`Crossref가 ${TIMEOUT_MS / 1000}초 안에 응답하지 않음`) : e;
     }
   }
   throw last;

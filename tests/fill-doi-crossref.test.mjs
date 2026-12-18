@@ -21,6 +21,8 @@ before(async () => {
     if (doi.endsWith('/missing')) return res.writeHead(404).end('Resource not found.');
     if (doi.endsWith('/down')) return res.writeHead(503).end('busy');
     if (doi.endsWith('/flaky') && hits[doi] < 2) return res.writeHead(500).end('oops');
+    // 응답하지 않는 Crossref: 첫 번째는 아무것도 보내지 않고, 두 번째는 머리만 보내고 본문을 끝내지 않습니다.
+    if (doi.endsWith('/silent')) return hits[doi] === 1 ? undefined : void res.writeHead(200, { 'content-type': 'application/json' }).write('{"message":');
     const message = doi.endsWith('/untitled')
       ? { 'container-title': ['Journal'], issued: { 'date-parts': [[2026, 1, 2]] } }
       : {
@@ -35,14 +37,17 @@ before(async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   api = `http://127.0.0.1:${server.address().port}/works/`;
 });
-after(() => server.close());
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
 
 /** 논문 파일들을 만든 가짜 사이트에서 fill-doi를 돌리고, 결과 파일을 읽어 돌려줍니다. */
-async function fill(pubs, { actions = false } = {}) {
+async function fill(pubs, { actions = false, env: extra = {} } = {}) {
   const dir = makeSite(Object.fromEntries(Object.entries(pubs).map(([name, text]) => [`${PUB}/${name}.yml`, text])));
   try {
     const summaryFile = path.join(dir, 'summary.md');
-    const env = { CROSSREF_API: api, CROSSREF_RETRY_MS: '1', ...(actions ? { GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summaryFile } : {}) };
+    const env = { CROSSREF_API: api, CROSSREF_RETRY_MS: '1', ...(actions ? { GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summaryFile } : {}), ...extra };
     const r = await runNodeAsync([SCRIPT], dir, env);
     const data = Object.fromEntries(Object.keys(pubs).map((name) => [name, parse(fs.readFileSync(path.join(dir, PUB, `${name}.yml`), 'utf8'))]));
     return { ...r, data, summary: fs.existsSync(summaryFile) ? fs.readFileSync(summaryFile, 'utf8') : '' };
@@ -116,4 +121,15 @@ test('Actions: 모두 채웠으면 알림도 요약도 남기지 않는다', asy
   const r = await fill({ a: 'doi: 10.1234/ok\n' }, { actions: true });
   assert.doesNotMatch(r.out, /::warning/);
   assert.equal(r.summary, '');
+});
+
+test('Crossref가 응답하지 않으면 정해진 시간만 기다리고 넘어간다 (배포가 멈추지 않음)', { timeout: 10000 }, async () => {
+  const started = Date.now();
+  const r = await fill({ a: 'doi: 10.1234/silent\n', b: 'doi: 10.1234/ok\n' }, { env: { CROSSREF_TIMEOUT_MS: '200' } });
+  assert.equal(r.code, 0, r.err);
+  assert.ok(Date.now() - started < 5000, '시간 제한이 걸리지 않았습니다');
+  assert.equal(hits['10.1234/silent'], 3, '응답이 없을 때도 정해진 횟수만큼 다시 시도합니다');
+  assert.equal(r.data.a.title, undefined);
+  assert.equal(r.data.b.title, 'A good & short title', '다른 논문은 그대로 채워져야 합니다');
+  assert.match(r.err, /10\.1234\/silent.*0\.2초 안에 응답하지 않음/);
 });
