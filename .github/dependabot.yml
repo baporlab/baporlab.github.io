@@ -1,0 +1,30 @@
+# 쓰는 패키지와 GitHub Actions의 새 버전을 매주 확인해 PR로 알려 줍니다.
+# - master에 합쳐진 뒤부터 동작합니다. PR은 빌드·검사만 돌고, 사람이 합치기 전에는 사이트에 반영되지 않습니다.
+# - 작은 판올림(minor·patch)은 PR 하나로 묶고, 큰 판올림(major)은 따로 올려 변경 내역을 보고 합치게 합니다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build(deps)
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions:
+        patterns: ['*']

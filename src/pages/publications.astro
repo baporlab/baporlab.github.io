@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getPublications, doiUrl } from '../lib/data';
+import { getPublications, getSettings, doiUrl } from '../lib/data';
+import { DEFAULT_SITE_NAME, describe, langOf, publicationsLd } from '../lib/seo.mjs';
 
 const pubs = (await getPublications()).filter((p) => p.title);
 const byYear = new Map<number, typeof pubs>();
@@ -10,9 +11,15 @@ for (const p of pubs) {
   byYear.get(y)!.push(p);
 }
 const years = [...byYear.keys()].sort((a, b) => b - a);
+
+const { site } = await getSettings();
+const siteName = site.name || DEFAULT_SITE_NAME;
+const description = describe.publications(siteName, pubs.map((p) => p.date?.getUTCFullYear() ?? 0));
+// 구조화 데이터: 화면에 보이는 논문 목록 그대로(제목 없는 논문은 빠짐). 관리 화면에서 논문을 올리면 함께 늘어납니다.
+const structuredData = [publicationsLd({ url: new URL(Astro.url.pathname, Astro.site).href, name: `Publications · ${siteName}`, pubs })];
 ---
-<Base title="Publications">
-  <h1>Publications <span class="pub-count">({pubs.length})</span></h1>
+<Base title="Publications" description={description} structuredData={structuredData}>
+  <h1 lang="en">Publications <span class="pub-count">({pubs.length})</span></h1>
   <nav class="year-nav" aria-label="연도별 이동">
     {years.map((y) => <a href={`#y${y}`}>{y || '연도 미상'}</a>)}
   </nav>
@@ -21,7 +28,7 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
       <h2 id={`y${y}`}>{y || '연도 미상'}</h2>
       <ol class="pub-list">
         {byYear.get(y)!.map((p) => (
-          <li class="pub">
+          <li class="pub" lang={langOf(p.title, p.journal)}>
             <div class="pub-title">{p.title}</div>
             {p.authors.length > 0 && <div class="pub-authors">{p.authors.join(', ')}</div>}
             <div class="pub-venue">

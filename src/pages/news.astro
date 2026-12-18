@@ -1,13 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
 import NewsList from '../components/NewsList.astro';
-import { getNewsFeed } from '../lib/data';
+import { getNewsFeed, getSettings } from '../lib/data';
+import { DEFAULT_SITE_NAME, describe } from '../lib/seo.mjs';
 
 const feed = await getNewsFeed();
+const { site } = await getSettings();
 const years = [...new Set(feed.map((n) => n.date.getUTCFullYear()))];
 ---
-<Base title="News">
-  <h1>News</h1>
+<Base title="News" description={describe.news(site.name || DEFAULT_SITE_NAME)}>
+  <h1 lang="en">News</h1>
   {years.map((y) => (
     <section>
       <h2>{y}</h2>

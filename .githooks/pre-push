@@ -1,0 +1,31 @@
+#!/bin/sh
+# 푸시하기 전에 자동으로 도는 점검입니다. 켜는 법: npm run hooks (README "검사" 참고)
+#   1) master로 바로 푸시하는 것을 막습니다. master에 올리면 곧바로 실제 사이트에 배포됩니다.
+#      정말 필요하면: ALLOW_MASTER_PUSH=1 git push origin master
+#   2) npm run verify (코드 검사, 타입 검사, 테스트, 빌드)가 통과해야 푸시됩니다.
+#      급할 때 건너뛰기: git push --no-verify
+# 이 파일은 내 컴퓨터에서 푸시할 때만 돕니다. GitHub에서 관리 화면과 봇이 하는 커밋에는 영향이 없습니다.
+
+VERIFY="${PRE_PUSH_VERIFY_CMD:-npm run verify}"
+ZERO="0000000000000000000000000000000000000000"
+need_verify=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$remote_ref" ] && continue
+  if [ "$remote_ref" = "refs/heads/master" ] && [ "$ALLOW_MASTER_PUSH" != "1" ]; then
+    echo "푸시를 막았습니다: master에 바로 푸시하면 실제 사이트에 배포됩니다." >&2
+    echo "개발 브랜치에 푸시하거나, 정말 필요하면 ALLOW_MASTER_PUSH=1 git push ... 로 실행하세요." >&2
+    exit 1
+  fi
+  # 브랜치를 지우는 푸시는 점검할 코드가 없습니다.
+  [ "$local_sha" = "$ZERO" ] || need_verify=1
+done
+
+[ "$need_verify" = "1" ] || exit 0
+
+echo "푸시 전 점검: $VERIFY" >&2
+if ! sh -c "$VERIFY" >&2; then
+  echo "" >&2
+  echo "점검에 실패해 푸시하지 않았습니다. 위 내용을 고친 뒤 다시 푸시하세요. (건너뛰기: git push --no-verify)" >&2
+  exit 1
+fi

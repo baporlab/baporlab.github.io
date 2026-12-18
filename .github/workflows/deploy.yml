@@ -6,24 +6,31 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 기본은 읽기만. 더 필요한 권한은 아래 작업(job)마다 따로 줍니다.
 permissions:
-  contents: write # DOI 자동 입력 결과를 저장소에 다시 커밋
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  # 논문 정보 자동 입력은 저장소에 커밋해야 해서 쓰기 권한이 필요합니다.
+  # 그래서 master에서만 도는 작업으로 따로 두고, 빌드 작업(PR에서도 돎)은 읽기 권한만 갖게 합니다.
+  autofill:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # DOI 자동 입력 결과를 저장소에 다시 커밋
+    outputs:
+      sha: ${{ steps.result.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
@@ -32,7 +39,6 @@ jobs:
         run: node scripts/fill-doi.mjs
 
       - name: 자동 입력 결과 커밋
-        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -43,8 +49,49 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
+      # 빌드 작업이 자동 입력 결과까지 들어간 커밋을 받아 가도록 넘깁니다.
+      - name: 빌드할 커밋 넘기기
+        id: result
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: autofill
+    # PR과 다른 브랜치에서는 autofill을 건너뛰므로(skipped) 그때도 빌드합니다. autofill이 실패하면 빌드·배포하지 않습니다.
+    if: ${{ !cancelled() && (needs.autofill.result == 'success' || needs.autofill.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # master: 자동 입력 결과가 들어간 커밋. 그 밖(PR 등): 비워 두면 평소 받던 커밋.
+          ref: ${{ needs.autofill.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # 입력 실수는 여기서 먼저 한글 메시지로 알려 줍니다 (README "반영이 안 될 때").
       - name: 콘텐츠 검사 & 사이트 빌드
         run: npm run build
+
+      - name: 코드 검사 (lint · 타입 · 테스트)
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test:code
+
+      # 지금 실제 내용으로 만든 페이지를 확인합니다 (tests/live/).
+      # 관리 화면에서 넣은 내용 때문에 실패할 수도 있으므로, 실패해도 배포는 계속하고 실행 기록에만 남깁니다.
+      # PR에서는 코드가 바뀐 것이므로 실패로 처리합니다.
+      - name: 실제 내용으로 페이지 확인
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: npm run test:live
 
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
@@ -55,6 +102,10 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # GitHub Pages에 배포
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -1,15 +1,33 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/images/logo/lab-logo.jpg';
 import '../styles/global.css';
 import { getSettings } from '../lib/data';
+import { DEFAULT_DESCRIPTION, DEFAULT_SITE_NAME, NOINDEX_PAGES, OG_LOCALE, SITEMAP_PATH, SITE_LANG, langOf, ldJson } from '../lib/seo.mjs';
 
 interface Props {
+  /** 페이지 이름. 브라우저 탭과 검색 결과에 "이름 · 사이트 이름"으로 나옵니다. */
   title?: string;
+  /** title이 없는 페이지(홈)에서 사이트 이름 뒤에 붙이는 말 */
+  tagline?: string;
+  /** 검색 결과와 공유 미리보기에 나오는 설명 */
   description?: string;
+  /** 구조화 데이터(JSON-LD)로 실을 묶음들 */
+  structuredData?: object[];
 }
-const { title, description } = Astro.props;
+const { title, tagline, description, structuredData = [] } = Astro.props;
 const { site } = await getSettings();
-const siteName = site.name ?? 'BAPOR Lab';
-const pageTitle = title ? `${title} · ${siteName}` : siteName;
+const siteName = site.name || DEFAULT_SITE_NAME;
+const pageTitle = title ? `${title} · ${siteName}` : tagline ? `${siteName} · ${tagline}` : siteName;
+const pageDescription = description || DEFAULT_DESCRIPTION;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// 검색에 나오면 안 되는 페이지(404 등). sitemap에서도 같은 목록으로 빼고, 대표 주소(canonical)도 적지 않습니다.
+const noindex = NOINDEX_PAGES.includes(Astro.url.pathname.replace(/(\.html|\/)?$/, '/'));
+// 공유 미리보기 그림: 연구실 로고 원본 한 장(JPEG). 메신저·SNS가 WebP를 못 읽는 경우가 있어 바꾸지 않고 그대로 씁니다.
+const shareImage = new URL(logo.src, Astro.site).href;
+const shareImageType = `image/${logo.format === 'jpg' ? 'jpeg' : logo.format}`;
+const shareImageAlt = `${siteName} logo`;
+const jsonLd = structuredData.map((d) => ldJson(d)).filter(Boolean);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
 const nav = [
@@ -27,14 +45,34 @@ const isActive = (href: string) => {
 ---
 
 <!doctype html>
-<html lang="ko">
+<html lang={SITE_LANG}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
-    <meta name="description" content={description ?? 'Biosignal Analysis & Perioperative Outcome Research Laboratory'} />
+    <meta name="description" content={pageDescription} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/images/favicon.ico" />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="sitemap" type="application/xml" href={SITEMAP_PATH} />
+    {/* 공유 미리보기 (카카오톡·슬랙·페이스북 등은 og, X는 twitter) */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content={OG_LOCALE} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content={shareImageType} />
+    <meta property="og:image:width" content={String(logo.width)} />
+    <meta property="og:image:height" content={String(logo.height)} />
+    <meta property="og:image:alt" content={shareImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={shareImage} />
+    <meta name="twitter:image:alt" content={shareImageAlt} />
+    {jsonLd.map((json) => <script type="application/ld+json" set:html={json} />)}
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
@@ -43,10 +81,10 @@ const isActive = (href: string) => {
   <body>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="/">{siteName}</a>
+        <a class="brand" href="/" lang={langOf(siteName)}>{siteName}</a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="메뉴 열기" />
         <label for="nav-toggle" class="nav-toggle-label" aria-hidden="true"><span></span></label>
-        <nav class="site-nav">
+        <nav class="site-nav" lang="en">
           {nav.map((n) => <a href={n.href} class={isActive(n.href) ? 'active' : undefined}>{n.label}</a>)}
         </nav>
       </div>
@@ -59,12 +97,12 @@ const isActive = (href: string) => {
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
-          <img src="/images/logo/lab-logo.jpg" alt={`${siteName} logo`} class="footer-logo" />
+          <Image src={logo} alt={`${siteName} logo`} class="footer-logo" widths={[180, 360]} width={360} sizes="180px" loading="lazy" decoding="async" />
           <p class="muted">© {new Date().getFullYear()} {siteName}</p>
         </div>
         <div>
-          <p class="footer-label">Contact</p>
-          {site.address && <p>{site.address}</p>}
+          <p class="footer-label" lang="en">Contact</p>
+          {site.address && <p lang={langOf(site.address)}>{site.address}</p>}
           {site.email && <p><a href={`mailto:${site.email}`}>{site.email}</a></p>}
         </div>
       </div>

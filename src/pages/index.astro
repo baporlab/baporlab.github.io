@@ -1,18 +1,39 @@
 ---
 import Base from '../layouts/Base.astro';
 import NewsList from '../components/NewsList.astro';
+import Photo from '../components/Photo.astro';
 import { getSettings, getNewsFeed, md } from '../lib/data';
+import { HOME_NEWS_COUNT } from '../lib/rules.mjs';
+import { DEFAULT_SITE_NAME, describe, langOf, organizationLd, websiteLd } from '../lib/seo.mjs';
+import logo from '../assets/images/logo/lab-logo.jpg';
 
-const { home } = await getSettings();
+const { home, site } = await getSettings();
+const description = describe.home(home);
+// 구조화 데이터: 연구실(기관) 정보와 사이트 이름. 사이트 설정에 있는 값만 싣고 빈 값은 빠집니다.
+const origin = Astro.site!;
+const siteName = site.name || DEFAULT_SITE_NAME;
+const structuredData = [
+  organizationLd({ site: origin, name: siteName, description, email: site.email, address: site.address, logo: new URL(logo.src, origin).href }),
+  websiteLd({ site: origin, name: siteName }),
+];
 const slides = home.slides ?? [];
-const news = (await getNewsFeed()).slice(0, 8);
+const news = (await getNewsFeed()).slice(0, HOME_NEWS_COUNT);
 ---
-<Base>
+<Base tagline={home.headline} description={description} structuredData={structuredData}>
   <div class="home-grid">
     <section>
       {slides.length > 0 && (
         <div class="slider" data-slider>
-          {slides.map((s, i) => <img src={s.image} alt={`연구실 사진 ${i + 1}`} class={i === 0 ? 'on' : undefined} loading={i === 0 ? 'eager' : 'lazy'} />)}
+          {slides.map((s, i) => (
+            <Photo
+              src={s.image}
+              alt={`연구실 사진 ${i + 1}`}
+              class={i === 0 ? 'on' : undefined}
+              priority={i === 0}
+              widths={[480, 800, 1200, 1600]}
+              sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1120px) calc(66.7vw - 54px), 694px"
+            />
+          ))}
           {slides.length > 1 && (
             <>
               <button class="prev" type="button" aria-label="이전 사진">‹</button>
@@ -22,13 +43,13 @@ const news = (await getNewsFeed()).slice(0, 8);
           )}
         </div>
       )}
-      {home.headline && <p class="headline">{home.headline}</p>}
-      {home.subheadline && <p class="subheadline">{home.subheadline}</p>}
-      <div class="intro" set:html={md(home.intro)} />
+      {home.headline && <p class="headline" lang={langOf(home.headline)}>{home.headline}</p>}
+      {home.subheadline && <p class="subheadline" lang={langOf(home.subheadline)}>{home.subheadline}</p>}
+      <div class="intro" lang={langOf(home.intro)} set:html={md(home.intro)} />
     </section>
 
     <aside class="news-box">
-      <h2>News</h2>
+      <h2 lang="en">News</h2>
       <NewsList items={news} compact />
       <a class="see-all" href="/news/">전체 소식 보기 →</a>
     </aside>

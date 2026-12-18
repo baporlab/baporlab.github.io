@@ -1,46 +1,39 @@
 import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
+import { parse as parseYaml } from 'yaml';
+import { schemas } from '../content.schemas.ts';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  publication: '논문',
-  project: '과제',
-  award: '수상',
-  members: '구성원',
-  presentation: '발표',
-  etc: '소식',
-};
-
-export const GROUPS = [
-  { key: 'professor', label: 'Professor' },
-  { key: 'researcher', label: 'Researcher' },
-  { key: 'staff', label: 'Staff' },
-  { key: 'alumni', label: 'Alumni' },
-] as const;
+export { CATEGORY_LABEL, MEMBER_GROUPS as GROUPS, doiUrl };
 
 export async function getSettings() {
-  const home = (await getEntry('settings', 'home'))?.data ?? {};
-  const site = (await getEntry('settings', 'site'))?.data ?? {};
+  const home = (await getEntry('home', 'home'))?.data ?? {};
+  const site = (await getEntry('site', 'site'))?.data ?? {};
   return { home, site };
 }
 
-export const doiUrl = (doi: string) => `https://doi.org/${doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '')}`;
-
 export async function getPublications() {
   const all = await getCollection('publications');
+  // 같은 DOI가 두 파일에 있어도 한 번만 보입니다(빌드 검사가 경고로 알림).
+  // 어느 쪽을 남길지는 파일 이름 순으로 정하고, 남은 것의 순서는 바꾸지 않습니다.
+  const kept = new Set(uniqueByDoi([...all].sort((a, b) => a.id.localeCompare(b.id)).map((e) => e.data)));
   return all
     .map((e) => e.data)
+    .filter((d) => kept.has(d))
     .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 }
+
+export type NewsCategory = keyof typeof CATEGORY_LABEL;
 
 export type FeedItem = {
   date: Date;
   title: string;
   link?: string;
   html: string;
-  category: string;
+  category: NewsCategory;
 };
 
 /** 뉴스 = 직접 작성한 뉴스 + "홈 뉴스에 표시"가 켜진 논문 */
@@ -70,9 +63,54 @@ export async function getNewsFeed(): Promise<FeedItem[]> {
   return items.sort((a, b) => b.date.getTime() - a.date.getTime());
 }
 
+// 모집 공고는 한 건도 없을 때가 흔합니다. 내용 컬렉션은 비어 있으면 빌드할 때마다 경고를 내므로 파일을 직접 읽습니다.
+const openingFiles = import.meta.glob<string>('/src/content/openings/*.md', { query: '?raw', import: 'default', eager: true });
+
+export type Opening = {
+  id: string;
+  title: string;
+  position: string;
+  /** YYYY-MM-DD. 없으면 상시 모집 */
+  deadline?: string;
+  html: string;
+  applyHtml: string;
+};
+
+/**
+ * 공개한 모집 공고를 모집 중 / 마감으로 나눠 돌려줍니다 (빌드하는 날의 한국 날짜 기준).
+ * 빌드한 뒤에 마감일이 지난 공고는 페이지의 스크립트가 방문한 날 기준으로 다시 나눕니다(src/pages/vacancies.astro).
+ */
+export async function getOpenings(today = todayInKorea()) {
+  const all: Opening[] = [];
+  for (const [file, raw] of Object.entries(openingFiles)) {
+    const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+    const front = parseYaml(m?.[1] ?? '') ?? {};
+    const parsed = schemas.openings.safeParse(front);
+    if (!parsed.success) throw new Error(`${file}: 모집 공고 형식 오류 — ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+    const data = parsed.data;
+    if (!data.published) continue;
+    all.push({
+      id: file.split('/').pop()!.replace(/\.md$/, ''),
+      title: data.title,
+      position: OPENING_POSITIONS[data.position],
+      // 적힌 날짜 글자를 그대로 씁니다(시간대가 붙은 값이어도 하루 밀리지 않게).
+      deadline: /^\d{4}-\d{2}-\d{2}/.test(String(front.deadline)) ? String(front.deadline).slice(0, 10) : data.deadline?.toISOString().slice(0, 10),
+      html: md(m?.[2]),
+      applyHtml: data.apply ? (marked.parse(data.apply, { async: false, breaks: true }) as string) : '',
+    });
+  }
+  const byTitle = (a: Opening, b: Opening) => a.title.localeCompare(b.title, 'ko');
+  // 모집 중: 마감이 가까운 순, 상시 모집은 그 뒤. 마감: 최근에 마감한 순.
+  const open = all.filter((o) => !isClosed(o.deadline, today)).sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || byTitle(a, b));
+  const closed = all.filter((o) => isClosed(o.deadline, today)).sort((a, b) => b.deadline!.localeCompare(a.deadline!) || byTitle(a, b));
+  return { open, closed };
+}
+
+/** 구성원: 직책 등급 순, 같은 등급 안에서는 사이트 설정 → 구성원 순서(team.yml) 순, 거기 없는 사람은 그 등급 끝 */
 export async function getMembers() {
   const all = await getCollection('members');
-  return all.map((e) => e.data).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ko'));
+  const order = (await getEntry('team', 'team'))?.data.order ?? [];
+  return sortMembers(all.map((e) => ({ ...e.data, id: e.id })), order);
 }
 
 export async function getResearch() {

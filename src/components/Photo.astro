@@ -1,0 +1,40 @@
+---
+// 내용 파일에 적힌 이미지 주소를 받아, 화면 크기에 맞는 작은 이미지(WebP)로 보여 줍니다.
+// 원본은 src/assets/images/에 그대로 두고, 작은 파일은 빌드할 때 만들어집니다.
+import { Image } from 'astro:assets';
+import { siteImage, usableWidths } from '../lib/images';
+
+interface Props {
+  /** 내용 파일에 적힌 주소. 예: /images/team/kim.jpg */
+  src?: string;
+  alt: string;
+  /** 만들 너비(px). 화면에 보이는 크기의 1~3배를 넣습니다. */
+  widths: number[];
+  /** 화면 폭에 따라 이미지가 차지하는 너비 (CSS와 맞춰야 브라우저가 알맞은 파일을 고릅니다) */
+  sizes: string;
+  class?: string;
+  /** 화면 맨 위에 바로 보이는 이미지면 true: 먼저 내려받습니다. 나머지는 보일 때 내려받습니다. */
+  priority?: boolean;
+  /** 글자가 들어 있는 그림은 높게(예: 90) */
+  quality?: number;
+}
+const { src, alt, widths, sizes, class: className, priority = false, quality } = Astro.props;
+const img = await siteImage(src);
+const loading = priority ? 'eager' : 'lazy';
+const ws = img?.kind === 'optimized' ? usableWidths(widths, img.meta.width) : [];
+---
+{img?.kind === 'optimized' && (
+  <Image
+    src={img.meta}
+    alt={alt}
+    widths={ws}
+    width={ws.at(-1)}
+    sizes={sizes}
+    quality={quality}
+    class={className}
+    loading={loading}
+    decoding="async"
+    fetchpriority={priority ? 'high' : undefined}
+  />
+)}
+{img?.kind === 'plain' && <img src={img.url} alt={alt} class={className} loading={loading} decoding="async" />}

@@ -1,23 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getMembers, GROUPS } from '../lib/data';
+import Photo from '../components/Photo.astro';
+import { getMembers, getSettings, GROUPS } from '../lib/data';
+import { DEFAULT_SITE_NAME, describe, langOf } from '../lib/seo.mjs';
 const members = await getMembers();
+const { site } = await getSettings();
 ---
-<Base title="Team">
-  <h1>Team</h1>
+<Base title="Team" description={describe.team(site.name || DEFAULT_SITE_NAME, members.map((m) => m.group))}>
+  <h1 lang="en">Team</h1>
   {GROUPS.map((g) => {
     const list = members.filter((m) => m.group === g.key);
     return list.length > 0 && (
       <section>
-        <h2 id={g.key}>{g.label}</h2>
+        <h2 id={g.key} lang="en">{g.label}</h2>
         <div class="team-grid">
           {list.map((m) => (
             <div class="member">
               {m.photo
-                ? <img class="photo" src={m.photo} alt={m.name} loading="lazy" />
+                ? <Photo class="photo" src={m.photo} alt={m.name} widths={[200, 400, 600, 800]} sizes="(max-width: 403px) calc(100vw - 40px), 270px" />
                 : <div class="photo placeholder" aria-hidden="true">👤</div>}
-              <div class="name">{m.name}</div>
-              <div class="role">{m.role.split('/').map((r, i) => <>{i > 0 && <br />}{r.trim()}</>)}</div>
+              <div class="name" lang={langOf(m.name)}>{m.name}</div>
+              <div class="role" lang={langOf(m.role)}>{m.role.split('/').map((r, i) => <>{i > 0 && <br />}{r.trim()}</>)}</div>
               {m.email && <a class="email" href={`mailto:${m.email}`}>{m.email}</a>}
             </div>
           ))}

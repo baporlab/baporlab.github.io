@@ -25,7 +25,8 @@ body {
   overflow-wrap: anywhere;
 }
 
-img { max-width: 100%; display: block; }
+/* 이미지에 width·height 속성이 있어도 비율대로 줄어들게 height: auto를 둡니다. */
+img { max-width: 100%; height: auto; display: block; }
 
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -146,5 +147,23 @@ h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-bottom: .5rem; border-bo
 .year-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .year-nav a { padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: .88rem; color: var(--text); }
 .year-nav a:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
+
+/* ---------- join us (모집 공고) ---------- */
+.opening-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.opening { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; background: #fff; }
+.opening-title { font-size: 1.1rem; margin: 6px 0 8px; }
+.opening-body { font-size: .95rem; }
+.opening-body > :first-child { margin-top: 0; }
+.opening-body ul { list-style: disc; }
+.opening-apply { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .92rem; }
+.opening-apply-label { font-weight: 700; margin-bottom: 2px; }
+.opening-apply p { margin: 2px 0; }
+.opening-empty { background: var(--bg-soft); border-radius: var(--radius); padding: 18px 22px; color: var(--muted); }
+.openings-closed { margin-top: 28px; }
+.openings-closed summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
+.openings-closed .opening-list { margin-top: 12px; }
+.openings-closed .opening { background: var(--bg-soft); color: var(--muted); }
+/* 마감된 공고에는 지원 안내를 보이지 않습니다. */
+.openings-closed .opening-apply { display: none; }
 
 .prose { max-width: 760px; }
