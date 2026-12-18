@@ -20,8 +20,8 @@
     "hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "astro": "^7.4.13",
-    "marked": "^18.3.0",
+    "astro": "^7.5.2",
+    "marked": "^18.4.2",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
