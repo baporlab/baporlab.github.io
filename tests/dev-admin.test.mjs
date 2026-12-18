@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { parse } from 'yaml';
 import devAdmin, { DEV_ADMIN_BACKEND, DEV_ADMIN_CSP, DEV_ADMIN_PATH, devAdminConfig, devAdminHtml, devAdminMiddleware } from '../scripts/dev-admin.mjs';
-import { ROOT, buildSite, cms, removeSite } from './helpers.mjs';
+import { ROOT, buildSite, cms, removeSite, tags } from './helpers.mjs';
 
 const realYaml = fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8');
 const realHtml = fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8');
@@ -58,10 +58,11 @@ test('개발용 화면: 브라우저가 GitHub·로그인 서비스에 접속하
   assert.ok(DEV_ADMIN_CSP.startsWith("default-src 'none'"), '적지 않은 종류의 접속은 모두 막습니다');
 });
 
-test('개발용 화면: 실제 관리 화면과 같은 CMS 스크립트(같은 버전)를 쓰고, 제목에 개발용이라고 나온다', () => {
-  const src = (html) => html.match(/<script src="([^"]+)"/)[1];
+test('개발용 화면: 실제 관리 화면과 같은 CMS 스크립트(같은 버전, 같은 integrity)를 쓰고, 제목에 개발용이라고 나온다', () => {
+  const script = (html) => tags(html, 'script');
   const html = devAdminHtml(realHtml);
-  assert.equal(src(html), src(realHtml));
+  assert.ok(script(realHtml)[0]?.src, '관리 화면에서 CMS 스크립트를 찾지 못했습니다');
+  assert.deepEqual(script(html), script(realHtml));
   assert.match(html, /<title>\[개발용\]/);
 });
 

@@ -159,6 +159,16 @@ npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보�
 - 시험용으로 만든 글은 커밋하기 전에 지웁니다.
 - http://localhost:4321/admin/index.html (실제 관리 화면)에서는 로그인하지 않습니다. 로그인하면 실제 저장소의 `master`에 바로 저장되어 사이트에 배포됩니다.
 
+**관리 화면(CMS) 버전 올리기:** 관리 화면 프로그램은 [public/admin/index.html](public/admin/index.html)에서 unpkg의 정해진 버전(`@sveltia/cms@0.272.0`)을 불러옵니다. `integrity` 값은 그 버전 원본 파일의 지문이라, CDN의 파일이 바뀌거나 중간에 바꿔치기되면 브라우저가 실행하지 않습니다(관리 화면이 빈 화면으로 열림). 버전을 올릴 때는 주소의 버전과 `integrity`를 함께 바꿉니다.
+
+```bash
+V=0.272.0   # 올릴 버전
+curl -sL "https://unpkg.com/@sveltia/cms@$V/dist/sveltia-cms.js" | openssl dgst -sha384 -binary | openssl base64 -A
+# 출력 앞에 sha384- 를 붙여 integrity에 넣습니다.
+```
+
+큰 판올림은 입력 화면이 달라질 수 있으므로 개발용 관리 화면(위)에서 글 올리기·사진 올리기·저장을 먼저 해 봅니다. 주소에 버전을 빼거나 `@latest`를 쓰지 않습니다(`tests/cms-config.test.mjs`가 검사).
+
 **모집 공고(Join us)의 마감 처리:** 사이트는 내용을 저장할 때만 새로 만들어지므로, 마감일이 지나도 페이지가 저절로 다시 만들어지지는 않습니다. 그래서 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 모집 중·마감을 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 그날(한국 시간) 기준으로 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `src/lib/rules.mjs`의 `isClosed`, `todayInKorea` 한곳에 있습니다. 스크립트를 끈 브라우저와 검색 엔진에는 마지막으로 빌드한 날 기준으로 보입니다.
 
 **검색·공유 정보:** 화면에는 보이지 않고 검색 엔진과 링크 미리보기(카카오톡, 슬랙 등)가 읽는 정보입니다. 문구와 규칙은 `src/lib/seo.mjs` 한 곳에 있고, 모든 페이지의 머리 부분(`src/layouts/Base.astro`)이 이것을 씁니다.

@@ -1,10 +1,12 @@
 // 기능: 관리 화면 설정(public/admin/config.yml)이 사이트 규칙과 어긋나지 않는지
 // 관리 화면은 src/lib/rules.mjs를 불러올 수 없어 값을 따로 적어 둡니다. 한쪽만 고치면 이 테스트가 알려 줍니다.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { schemas, shapes } from '../src/content.schemas.ts';
 import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, DEFAULT_POSITION, IMAGE_DIR, MEMBER_GROUPS, OPENING_POSITIONS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
-import { cms, cmsCollection as collection, cmsField as field, cmsMenu } from './helpers.mjs';
+import { ROOT, cms, cmsCollection as collection, cmsField as field, cmsMenu, tags } from './helpers.mjs';
 
 const values = (f) => f.options.map((o) => o.value);
 
@@ -141,4 +143,13 @@ test('관리 화면: 이미지를 올리는 폴더가 모두 src/assets/images/ 
     // 관리 화면이 적는 주소(public_folder/파일)를 사이트가 파일로 바꿨을 때, 관리 화면이 저장한 위치(media_folder/파일)여야 합니다.
     assert.equal(imageFile(`${pub}/photo.jpg`), `${folder}/photo.jpg`, `${where}: ${pub} ↔ ${media} 짝이 맞지 않습니다`);
   }
+});
+
+test('관리 화면 프로그램: 정해진 버전을 불러오고, 원본과 같은 파일일 때만 실행한다(integrity)', () => {
+  const scripts = tags(fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8'), 'script');
+  assert.equal(scripts.length, 1);
+  const [s] = scripts;
+  assert.match(s.src, /^https:\/\/unpkg\.com\/@sveltia\/cms@\d+\.\d+\.\d+\/dist\/sveltia-cms\.js$/, '버전을 정확히 적어야 합니다(@latest나 버전 없는 주소는 안 됨)');
+  assert.match(s.integrity ?? '', /^sha384-[A-Za-z0-9+/]{64}$/, 'integrity 값이 없거나 모양이 틀립니다 (README "관리 화면(CMS) 버전 올리기")');
+  assert.equal(s.crossorigin, 'anonymous', 'integrity를 확인하려면 crossorigin="anonymous"가 있어야 합니다');
 });
