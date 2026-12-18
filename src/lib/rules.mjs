@@ -22,6 +22,24 @@ export const doiKey = (/** @type {unknown} */ doi) => normalizeDoi(doi).toLowerC
 
 export const doiUrl = (/** @type {unknown} */ doi) => `https://doi.org/${normalizeDoi(doi)}`;
 
+/**
+ * 같은 DOI(대소문자·주소 형태 무시)의 논문은 하나만 남깁니다. 제목이 있는 쪽을, 둘 다 있으면 앞의 것을 남기고 순서는 그대로 둡니다.
+ * 관리 화면은 글자가 똑같은 DOI만 막으므로, 형태만 다른 중복이 저장되어도 사이트에 두 번 나오지 않게 합니다.
+ * @template {{ doi?: unknown, title?: unknown }} T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export function uniqueByDoi(items) {
+  /** @type {Map<string, T>} */
+  const kept = new Map();
+  for (const item of items) {
+    const key = doiKey(item.doi);
+    const prev = kept.get(key);
+    if (!prev || (!prev.title && item.title)) kept.set(key, item);
+  }
+  return [...kept.values()];
+}
+
 // ───────── 논문 파일 ─────────
 
 /** 논문 파일에 쓰는 칸과 그 순서 */

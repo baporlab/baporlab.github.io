@@ -33,7 +33,10 @@ https://baporlab.github.io
    - `https://doi.org/...` 주소를 통째로 붙여넣어도 됩니다.
 3. (선택) **뉴스 제목**에 한글 요약을 씁니다. 예: `심음 기반 수액반응성 예측 논문 게재`
 4. **Save**를 누릅니다.
-5. 제목, 저자, 저널, 게재일은 **비워 둡니다.** 1~2분 뒤 자동으로 채워집니다.
+5. 제목, 저자, 저널, 게재일은 **비워 둡니다.** 저장하면 바로 채워지고, 논문 목록에 제목이 보입니다.
+   - 화면 위쪽에 "정보를 지금 가져오지 못했습니다"가 나오면 그대로 두면 됩니다. 홈페이지에 반영할 때 한 번 더 시도합니다.
+   - "Crossref에서 찾지 못한 DOI입니다"가 나오면 DOI가 맞는지 확인하고, 맞으면 제목, 저자, 저널, 게재일을 직접 입력합니다.
+   - 이미 올린 DOI를 다시 넣으면 DOI 칸에 "이 값은 다른 엔트리에서 사용 중입니다"가 나오고 저장되지 않습니다. 이미 있는 논문을 열어 고치면 됩니다.
 6. "홈 뉴스에 표시"가 켜져 있으면 홈 화면 News에도 자동으로 올라갑니다. 논문 소식을 뉴스에 따로 쓸 필요가 없습니다.
 
 ### 뉴스 추가 (수상, 과제 선정, 입학 등)
@@ -57,7 +60,7 @@ https://baporlab.github.io
 - 저장하고 **2~3분**을 기다린 뒤 새로고침합니다. Mac은 `Cmd+Shift+R`, Windows는 `Ctrl+F5`를 누르면 캐시를 무시하고 새로 불러옵니다.
 - 그래도 안 되면 입력 내용에 문제가 있을 수 있습니다. 이때 홈페이지는 **이전 상태 그대로 유지**되므로 망가지지는 않습니다.
   - 원인은 https://github.com/baporlab/baporlab.github.io/actions 에서 빨간 ✘ 항목을 눌러 확인할 수 있습니다.
-  - 메시지는 한글로 나옵니다. 예: "같은 DOI가 두 번 등록되어 있습니다"
+  - 메시지는 한글로 나옵니다. 예: "게재일이 날짜가 아니거나 달력에 없는 날짜입니다"
 - **논문을 저장했는데 Publications 페이지에 안 보일 때:** DOI로 논문 정보를 가져오지 못한 것입니다. 홈페이지의 다른 내용은 정상으로 반영됩니다.
   - https://github.com/baporlab/baporlab.github.io/actions 에서 가장 위 실행을 누르면, 화면 위쪽 노란 알림과 아래 요약 표에 어떤 논문이 왜 빠졌는지 나옵니다.
   - DOI가 틀렸으면 고쳐서 다시 저장합니다. DOI가 맞는데도 계속 안 되면 제목, 저자, 저널, 게재일을 직접 입력하면 됩니다.
@@ -112,7 +115,7 @@ GitHub Pages에는 서버가 없어서, 로그인을 처리할 작은 서비스�
 
 ```
 src/content/
-  publications/*.yml   논문 (DOI만 있으면 빌드 시 Crossref로 나머지 자동 입력)
+  publications/*.yml   논문 (DOI만 있으면 관리 화면에서 저장할 때 Crossref로 나머지 자동 입력, 못 채우면 빌드 때 다시)
   news/*.md            뉴스 (논문 뉴스는 publications의 news: true 로 자동 생성)
   openings/*.md        모집 공고 (Join us 페이지). 공고가 없으면 폴더도 없습니다
   members/*.yml        구성원
@@ -124,8 +127,10 @@ src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스
 src/lib/seo.mjs        검색·공유 정보 (페이지별 설명 문구, sitemap·robots.txt, 구조화 데이터, 언어 표시)
 src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
+  doi-autofill.js      논문 저장 때 DOI로 빈 칸 채우기 (CMS의 저장 직전 이벤트 preSave)
+  crossref.js          Crossref 응답 → 논문 칸 규칙 (관리 화면과 scripts/fill-doi.mjs가 함께 씀)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
-scripts/check-content.mjs  중복 DOI, 사진 누락 등 입력 오류 검사 (빌드 전에 실행)
+scripts/check-content.mjs  DOI 형식, 사진 누락 등 입력 오류 검사, 중복 DOI 경고 (빌드 전에 실행)
 scripts/dev-admin.mjs      개발용 관리 화면 (/admin-dev/, 개발 서버에서만)
 tests/                     기능별 테스트 (아래 "테스트")
 .githooks/pre-push         푸시 전 자동 점검
@@ -169,7 +174,9 @@ curl -sL "https://unpkg.com/@sveltia/cms@$V/dist/sveltia-cms.js" | openssl dgst 
 # 출력 앞에 sha384- 를 붙여 integrity에 넣습니다.
 ```
 
-큰 판올림은 입력 화면이 달라질 수 있으므로 개발용 관리 화면(위)에서 글 올리기·사진 올리기·저장을 먼저 해 봅니다. 주소에 버전을 빼거나 `@latest`를 쓰지 않습니다(`tests/cms-config.test.mjs`가 검사).
+큰 판올림은 입력 화면이 달라질 수 있으므로 개발용 관리 화면(위)에서 글 올리기·사진 올리기·저장을 먼저 해 봅니다. 논문은 DOI만 넣어 저장했을 때 제목 등이 바로 채워지는지(저장 직전 이벤트 `preSave`), 이미 있는 DOI를 넣으면 저장이 막히는지(`unique`)도 봅니다. 주소에 버전을 빼거나 `@latest`를 쓰지 않습니다(`tests/cms-config.test.mjs`가 검사).
+
+**논문 정보 자동 입력:** 두 번 시도합니다. 먼저 관리 화면에서 저장하는 순간 [public/admin/doi-autofill.js](public/admin/doi-autofill.js)가 브라우저에서 Crossref에 물어 빈 칸만 채웁니다(8초까지 기다림, 실패해도 저장은 진행하고 화면 위에 안내). 거기서 못 채운 칸은 배포 때 `scripts/fill-doi.mjs`가 다시 채웁니다. 응답을 칸으로 바꾸는 규칙(하이픈 정리 등)은 `public/admin/crossref.js` 하나를 둘이 함께 씁니다. 같은 DOI는 관리 화면이 글자가 똑같을 때만 막고(`unique`), 주소 형태나 대소문자만 다른 중복은 빌드 검사가 경고하며 사이트에는 하나만 보입니다(`rules.mjs`의 `uniqueByDoi`).
 
 **모집 공고(Join us)의 마감 처리:** 사이트는 내용을 저장할 때만 새로 만들어지므로, 마감일이 지나도 페이지가 저절로 다시 만들어지지는 않습니다. 그래서 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 모집 중·마감을 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 그날(한국 시간) 기준으로 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `src/lib/rules.mjs`의 `isClosed`, `todayInKorea` 한곳에 있습니다. 스크립트를 끈 브라우저와 검색 엔진에는 마지막으로 빌드한 날 기준으로 보입니다.
 
@@ -217,6 +224,7 @@ npm run test:live                             # 지금 실제 내용으로 확�
 | `cms-config.test.mjs` | 관리 화면 설정이 사이트 규칙·틀·이미지 폴더와 맞는지 |
 | `check-content.test.mjs` | 빌드 전 내용 검사가 무엇을 막고 무엇을 경고만 하는지 |
 | `fill-doi.test.mjs`, `fill-doi-crossref.test.mjs` | 논문 정보 자동 입력 (가짜 Crossref 서버 사용, 인터넷 불필요) |
+| `crossref.test.mjs` | 관리 화면에서 논문 저장 때 바로 채우기: 빈 칸만, 실패해도 저장, fill-doi와 같은 규칙 (가짜 응답) |
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 (실제 내용은 건드리지 않음) |
 | `workflow.test.mjs` | 배포 워크플로가 지켜야 할 조건 (master만 배포, 권한) |
 | `git-hook.test.mjs` | 푸시 전 자동 점검 |

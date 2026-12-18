@@ -16,6 +16,7 @@ export const DEV_ADMIN_BACKEND = Object.freeze({ name: 'github', repo: '_local/b
 
 // Sveltia CMS 공식 문서의 기본 정책에서 GitHub 주소(api.github.com)만 일부러 뺐습니다.
 // connect-src에 없는 곳으로는 브라우저가 요청을 보내지 않으므로, 토큰을 넣어도 GitHub에 닿지 않습니다.
+// Crossref(api.crossref.org)는 논문 저장 때 DOI로 정보를 채우는 doi-autofill.js가 씁니다.
 export const DEV_ADMIN_CSP = [
   "default-src 'none'",
   "style-src 'self' 'unsafe-inline'",
@@ -24,7 +25,7 @@ export const DEV_ADMIN_CSP = [
   'media-src blob:',
   'frame-src blob:',
   "script-src 'self' https://unpkg.com",
-  "connect-src 'self' blob: data: https://unpkg.com",
+  "connect-src 'self' blob: data: https://unpkg.com https://api.crossref.org",
   'manifest-src blob:',
 ].join('; ');
 
@@ -44,7 +45,8 @@ export function devAdminHtml(/** @type {string} */ realHtml) {
 }
 
 /**
- * 개발 서버의 요청 처리기. /admin-dev, /admin-dev/, /admin-dev/index.html, /admin-dev/config.yml 만 응답합니다.
+ * 개발 서버의 요청 처리기. /admin-dev, /admin-dev/, /admin-dev/index.html, /admin-dev/config.yml과
+ * 관리 화면이 함께 쓰는 스크립트(public/admin/의 *.js, 예: /admin-dev/doi-autofill.js)만 응답합니다.
  * HTML은 가공 없이 그대로 보냅니다. Vite의 자동 새로고침이 붙으면 CMS가 저장하는 도중 화면이 새로고침될 수 있습니다.
  * @param {string} root 저장소 맨 위 폴더
  */
@@ -65,6 +67,9 @@ export function devAdminMiddleware(root) {
       }
       if (url === `${DEV_ADMIN_PATH}/` || url === `${DEV_ADMIN_PATH}/index.html`) return send('text/html', devAdminHtml(read('index.html')));
       if (url === `${DEV_ADMIN_PATH}/config.yml`) return send('text/yaml', devAdminConfig(read('config.yml')));
+      // 하위 폴더나 ../ 는 받지 않습니다(이름 모양으로 거름).
+      const script = url.slice(DEV_ADMIN_PATH.length + 1);
+      if (/^[\w-]+\.js$/.test(script) && fs.existsSync(path.join(root, 'public/admin', script))) return send('text/javascript', read(script));
     } catch (e) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end(`개발용 관리 화면을 만들지 못했습니다: ${e instanceof Error ? e.message : e}`);

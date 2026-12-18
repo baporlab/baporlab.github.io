@@ -13,6 +13,8 @@ before(() => {
     [`${P}/zz-test-nodate.yml`]: 'doi: 10.9999/zz-test-nodate\ntitle: ZZ 날짜 없는 시험 논문\nnews: true\n',
     // 뉴스에 올리는 논문, 한글 뉴스 제목 있음
     [`${P}/zz-test-news.yml`]: 'doi: 10.9999/zz-test-news\ntitle: ZZ Test Paper <b>&</b> Title\njournal: ZZ Journal\ndate: 2099-01-02\nnews: true\nnews_title: ZZ 시험 논문 게재\n',
+    // 같은 논문을 주소째·대문자로 한 번 더 저장한 파일 (사이트에는 하나만)
+    [`${P}/zz-test-news-copy.yml`]: 'doi: https://doi.org/10.9999/ZZ-TEST-NEWS\ntitle: ZZ Test Paper <b>&</b> Title\njournal: ZZ Journal\ndate: 2099-01-02\nnews: true\nnews_title: ZZ 시험 논문 게재\n',
     // 뉴스에 올리지 않는 논문
     [`${P}/zz-test-quiet.yml`]: 'doi: 10.9999/zz-test-quiet\ntitle: ZZ 조용한 시험 논문\ndate: 2099-01-03\nnews: false\n',
     // 사진이 없는 구성원, 직책 두 줄
@@ -34,6 +36,12 @@ test('논문: 날짜가 없는 논문은 "연도 미상"에 나오고 뉴스에�
   assert.match(html, /<h2 id="y0">연도 미상<\/h2>/);
   assert.ok(section.includes('ZZ 날짜 없는 시험 논문'));
   assert.ok(!site.page('/news/').includes('ZZ 날짜 없는 시험 논문'));
+});
+
+test('논문: 같은 DOI가 두 파일에 있어도 Publications와 뉴스에 한 번만 나온다', () => {
+  const count = (html, s) => html.split(s).length - 1;
+  assert.equal(count(site.page('/publications/'), 'ZZ Test Paper &lt;b&gt;'), 1);
+  assert.equal(count(site.page('/news/'), 'ZZ 시험 논문 게재'), 1);
 });
 
 test('논문: 제목의 특수문자는 글자 그대로 보인다 (태그로 해석되지 않음)', () => {

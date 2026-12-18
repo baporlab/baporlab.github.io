@@ -38,10 +38,11 @@ test('문제가 없으면 통과한다', () => {
   assert.match(r.out, /콘텐츠 검사 통과/);
 });
 
-test('같은 DOI가 두 번 있으면 막는다 (주소 형태와 대소문자가 달라도)', () => {
+test('같은 DOI가 두 번 있으면 경고만 하고 사이트는 갱신한다 (주소 형태와 대소문자가 달라도 알아봄)', () => {
+  // 관리 화면은 글자가 똑같은 DOI만 막으므로, 형태만 다른 중복 때문에 다른 내용까지 막히지 않게 합니다.
   const r = check({ 'src/content/publications/b.yml': 'doi: https://doi.org/10.1234/A\ntitle: B\n' });
-  assert.equal(r.code, 1);
-  assert.match(r.err, /같은 DOI\(10\.1234\/a\)가 두 번 등록/);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /같은 DOI\(10\.1234\/a\)가 두 번 등록.*사이트에는 하나만 나옵니다/);
 });
 
 test('DOI가 비었거나 형식이 틀리면 막는다', () => {

@@ -53,7 +53,8 @@ test('개발용 화면: 브라우저가 GitHub·로그인 서비스에 접속하
   const html = devAdminHtml(realHtml);
   assert.ok(html.includes(`content="${DEV_ADMIN_CSP}"`));
   const connect = DEV_ADMIN_CSP.split('; ').find((d) => d.startsWith('connect-src'));
-  assert.equal(connect, "connect-src 'self' blob: data: https://unpkg.com");
+  // Crossref는 논문 저장 때 DOI로 빈 칸을 채우는 데 씁니다(public/admin/doi-autofill.js).
+  assert.equal(connect, "connect-src 'self' blob: data: https://unpkg.com https://api.crossref.org");
   assert.doesNotMatch(DEV_ADMIN_CSP, /github|workers\.dev|netlify|\*/);
   assert.ok(DEV_ADMIN_CSP.startsWith("default-src 'none'"), '적지 않은 종류의 접속은 모두 막습니다');
 });
@@ -83,6 +84,15 @@ test('개발 서버: /admin-dev 주소들에만 응답하고 나머지 요청은
   assert.equal(redirect.status, 302);
   assert.equal(redirect.headers.get('location'), `${DEV_ADMIN_PATH}/`);
   assert.equal((await get(`${DEV_ADMIN_PATH}/secret.txt`)).status, 404);
+  // 관리 화면이 함께 쓰는 스크립트는 public/admin/의 파일 그대로 보냅니다.
+  for (const name of ['doi-autofill.js', 'crossref.js']) {
+    const r = await get(`${DEV_ADMIN_PATH}/${name}`);
+    assert.equal(r.status, 200, name);
+    assert.match(r.headers.get('content-type'), /text\/javascript/);
+    assert.equal(r.headers.get('content-security-policy'), DEV_ADMIN_CSP);
+    assert.equal(await r.text(), fs.readFileSync(path.join(ROOT, 'public/admin', name), 'utf8'));
+  }
+  for (const url of ['nope.js', 'sub/crossref.js', '..%2Fpackage.js', '.js']) assert.equal((await get(`${DEV_ADMIN_PATH}/${url}`)).status, 404, url);
   for (const url of ['/', '/admin/index.html', '/admin/config.yml', '/admin-device', '/vacancies/']) assert.equal((await get(url)).status, 418, `${url} 는 다음 처리기로 넘겨야 합니다`);
 });
 

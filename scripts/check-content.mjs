@@ -1,10 +1,10 @@
 // 사이트를 만들기 전에 흔한 입력 실수를 찾아 알려줍니다.
 //
 // 막는 것(오류, 사이트를 갱신하지 않음): 그대로 내보내면 페이지가 깨지거나 빌드가 실패하는 것
-//   - 파일 형식 오류, DOI 없음·형식 틀림·중복, 이름·제목·날짜 없음, 달력에 없는 날짜, 없는 이미지 파일,
+//   - 파일 형식 오류, DOI 없음·형식 틀림, 이름·제목·날짜 없음, 달력에 없는 날짜, 없는 이미지 파일,
 //     모집 공고의 제목 없음·마감일이 날짜가 아님·목록에 없는 모집 분야
 // 알리기만 하는 것(경고, 사이트는 갱신함): 페이지는 만들어지지만 한 번 확인이 필요한 것
-//   - 제목이 아직 없는 논문, 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성), 브라우저가 못 보여 줄 수 있는 이미지 형식
+//   - 제목이 아직 없는 논문, 같은 DOI의 논문(사이트에는 하나만 나옴), 이메일·링크 모양, 관리 화면에 없는 칸(오타 가능성), 브라우저가 못 보여 줄 수 있는 이미지 형식
 // 새 검사를 더할 때: 관리 화면에서 저장할 수 있는 내용을 막게 된다면 오류가 아니라 경고로 둡니다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -73,14 +73,14 @@ function isDate(v) {
 }
 const DATE_HELP = '2027-01-31 처럼 적어 주세요.';
 
-// 논문: 중복 DOI
+// 논문: DOI. 같은 DOI는 관리 화면에서 주소 형태·대소문자만 달리 해 저장할 수 있으므로 경고로 둡니다(사이트에는 하나만 나옴).
 const seen = new Map();
 for (const { file, data } of load('src/content/publications')) {
   const doi = doiKey(data.doi);
   if (!doi) { errors.push(`${file}: DOI가 비어 있습니다.`); continue; }
   if (!isDoi(doi)) errors.push(`${file}: DOI 형식이 올바르지 않습니다 (${data.doi}). 예: 10.1007/s10877-026-01427-x`);
-  if (seen.has(doi)) errors.push(`같은 DOI(${doi})가 두 번 등록되어 있습니다: ${seen.get(doi)} / ${file}`);
-  seen.set(doi, file);
+  if (seen.has(doi)) warnings.push(`같은 DOI(${doi})가 두 번 등록되어 있습니다: ${seen.get(doi)} / ${file}. 사이트에는 하나만 나옵니다. 필요 없는 쪽을 관리 화면에서 삭제해 주세요.`);
+  else seen.set(doi, file);
   if (data.date && !isDate(data.date)) errors.push(`${file}: 게재일이 날짜가 아니거나 달력에 없는 날짜입니다 (${data.date}). ${DATE_HELP}`);
   if (!data.title) warnings.push(`${file}: 제목이 아직 없어 Publications 페이지에 나오지 않습니다 (DOI 자동 입력 전이면 정상입니다. 계속 이러면 DOI를 확인하거나 제목을 직접 입력해 주세요).`);
 }

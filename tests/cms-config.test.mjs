@@ -147,9 +147,21 @@ test('관리 화면: 이미지를 올리는 폴더가 모두 src/assets/images/ 
 
 test('관리 화면 프로그램: 정해진 버전을 불러오고, 원본과 같은 파일일 때만 실행한다(integrity)', () => {
   const scripts = tags(fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8'), 'script');
-  assert.equal(scripts.length, 1);
-  const [s] = scripts;
+  const remote = scripts.filter((x) => /^https?:/.test(x.src ?? ''));
+  assert.equal(remote.length, 1, '밖에서 불러오는 스크립트는 CMS 하나뿐이어야 합니다');
+  const [s] = remote;
   assert.match(s.src, /^https:\/\/unpkg\.com\/@sveltia\/cms@\d+\.\d+\.\d+\/dist\/sveltia-cms\.js$/, '버전을 정확히 적어야 합니다(@latest나 버전 없는 주소는 안 됨)');
   assert.match(s.integrity ?? '', /^sha384-[A-Za-z0-9+/]{64}$/, 'integrity 값이 없거나 모양이 틀립니다 (README "관리 화면(CMS) 버전 올리기")');
   assert.equal(s.crossorigin, 'anonymous', 'integrity를 확인하려면 crossorigin="anonymous"가 있어야 합니다');
+});
+
+test('관리 화면: 논문 저장 때 DOI로 빈 칸을 채우는 스크립트를 CMS 다음에 불러온다', () => {
+  const scripts = tags(fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8'), 'script');
+  assert.deepEqual(scripts.slice(1), [{ type: 'module', src: './doi-autofill.js' }], 'CMS가 먼저 실행되어야 등록할 수 있습니다');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/admin/doi-autofill.js')));
+  assert.equal(collection('publications').identifier_field, 'doi');
+});
+
+test('관리 화면: 이미 같은 DOI로 저장한 논문이 있으면 저장을 막는다 (unique)', () => {
+  assert.equal(field('publications', 'doi').unique, true);
 });

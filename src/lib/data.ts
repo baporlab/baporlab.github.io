@@ -2,7 +2,7 @@ import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
-import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, todayInKorea } from './rules.mjs';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
@@ -17,8 +17,12 @@ export async function getSettings() {
 
 export async function getPublications() {
   const all = await getCollection('publications');
+  // 같은 DOI가 두 파일에 있어도 한 번만 보입니다(빌드 검사가 경고로 알림).
+  // 어느 쪽을 남길지는 파일 이름 순으로 정하고, 남은 것의 순서는 바꾸지 않습니다.
+  const kept = new Set(uniqueByDoi([...all].sort((a, b) => a.id.localeCompare(b.id)).map((e) => e.data)));
   return all
     .map((e) => e.data)
+    .filter((d) => kept.has(d))
     .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 }
 

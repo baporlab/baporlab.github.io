@@ -12,6 +12,7 @@ import {
   imageFile,
   isDoi,
   normalizeDoi,
+  uniqueByDoi,
   usableWidths,
 } from '../src/lib/rules.mjs';
 
@@ -31,6 +32,16 @@ test('DOI 모양 검사: 10.으로 시작하는 DOI만 받고, 주소째 붙여 
 test('DOI 비교값: 주소 형태와 대소문자가 달라도 같은 논문으로 본다', () => {
   assert.equal(doiKey('https://doi.org/10.1234/ABC'), doiKey('10.1234/abc'));
   assert.notEqual(doiKey('10.1234/abc'), doiKey('10.1234/abd'));
+});
+
+test('같은 DOI 하나만: 형태만 달라도 한 번만 남기고, 제목이 있는 쪽을 남기며 순서는 그대로 둔다', () => {
+  const a = { doi: '10.1/A', title: '' };
+  const b = { doi: '10.2/b', title: 'B' };
+  const c = { doi: 'https://doi.org/10.1/a', title: 'C' };
+  const d = { doi: 'doi: 10.2/B', title: 'D' };
+  assert.deepEqual(uniqueByDoi([a, b, c, d]), [c, b]);
+  assert.deepEqual(uniqueByDoi([b, a]), [b, a]);
+  assert.deepEqual(uniqueByDoi([]), []);
 });
 
 test('DOI 링크: 어떤 형태로 적어도 https://doi.org/ 주소 하나로 만든다', () => {

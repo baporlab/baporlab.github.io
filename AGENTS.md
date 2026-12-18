@@ -19,6 +19,7 @@
 | 관리 화면의 입력 칸 | `public/admin/config.yml` (`tests/cms-config.test.mjs`가 위 두 곳과 비교) |
 | 빌드 전 입력 검사 | `scripts/check-content.mjs` |
 
+- Crossref 응답을 논문 칸으로 바꾸는 규칙은 `public/admin/crossref.js` 한 곳에 있고, 관리 화면(`public/admin/doi-autofill.js`)과 `scripts/fill-doi.mjs`가 함께 씁니다. 사이트 빌드는 `public/`의 파일을 불러올 수 없어 DOI 정리는 `src/lib/rules.mjs`에도 있습니다(`tests/crossref.test.mjs`가 둘을 비교).
 - 관리 화면에서 저장할 수 있는 내용은 틀과 검사를 통과해야 합니다. 막아야 할 것이 관리 화면에서 저장될 수 있다면 오류가 아니라 경고로 둡니다(담당자의 다른 내용까지 배포가 막히지 않게).
 - 배포 워크플로(`.github/workflows/deploy.yml`)는 로컬에서 실행할 수 없습니다. 지켜야 할 조건은 `tests/workflow.test.mjs`에 적고, 합친 뒤 첫 실행을 확인합니다.
 - 관리 화면 프로그램의 버전과 `integrity`는 `public/admin/index.html`에서 함께 바꿉니다(README "관리 화면(CMS) 버전 올리기").

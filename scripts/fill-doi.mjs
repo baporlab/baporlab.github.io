@@ -9,6 +9,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse, stringify } from 'yaml';
 import { AUTOFILL_FIELDS, PUBLICATION_FIELDS, normalizeDoi } from '../src/lib/rules.mjs';
+// Crossref 응답을 칸으로 바꾸는 규칙은 관리 화면과 함께 씁니다.
+import { clean, isEmpty, metaFromCrossref, pickDate } from '../public/admin/crossref.js';
 import { addSummary, annotate, cell } from './report.mjs';
 
 const DIR = 'src/content/publications';
@@ -19,27 +21,6 @@ const RETRY_MS = Number(process.env.CROSSREF_RETRY_MS ?? 1500);
 // 한 번 물을 때 기다리는 최대 시간. Crossref가 응답하지 않아도 배포가 오래 멈추지 않게 합니다.
 const TIMEOUT_MS = Number(process.env.CROSSREF_TIMEOUT_MS ?? 15000);
 const TRIES = 3;
-
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decodeEntities = (s) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
-    e[0] === '#'
-      ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
-      : (ENTITIES[e.toLowerCase()] ?? m),
-  );
-
-export const clean = (s) => decodeEntities(String(s ?? '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-
-// 가장 이른 날짜를 쓰되, 연도만 있는 날짜보다 월·일까지 있는 날짜를 우선합니다.
-export const pickDate = (m) => {
-  const all = ['published-online', 'published-print', 'published', 'issued']
-    .map((k) => m[k]?.['date-parts']?.[0])
-    .filter((p) => p?.[0]);
-  const best = Math.max(0, ...all.map((p) => p.length));
-  const [y, mo = 1, d = 1] =
-    all.filter((p) => p.length === best).sort((a, b) => a[0] - b[0] || (a[1] ?? 1) - (b[1] ?? 1) || (a[2] ?? 1) - (b[2] ?? 1))[0] ?? [];
-  return y ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : undefined;
-};
 
 /** Crossref에 없는 DOI. 다시 시도해도 소용없습니다. */
 export class DoiNotFound extends Error {}
@@ -56,13 +37,7 @@ async function lookup(doi) {
       const res = await fetch(`${API}${encodeURIComponent(doi)}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (res.status === 404) throw new DoiNotFound('Crossref에 없는 DOI');
       if (!res.ok) throw new Error(`Crossref ${res.status}`);
-      const m = (await res.json()).message;
-      return {
-        title: clean(m.title?.[0]),
-        authors: (m.author ?? []).map((a) => clean([a.given, a.family].filter(Boolean).join(' ') || a.name)).filter(Boolean),
-        journal: clean(m['container-title']?.[0] || m.publisher),
-        date: pickDate(m),
-      };
+      return metaFromCrossref((await res.json()).message);
     } catch (e) {
       if (e instanceof DoiNotFound) throw e;
       last = e?.name === 'TimeoutError' ? new Error(`Crossref가 ${TIMEOUT_MS / 1000}초 안에 응답하지 않음`) : e;
@@ -71,7 +46,8 @@ async function lookup(doi) {
   throw last;
 }
 
-export const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+// 테스트와 예전 사용처를 위해 그대로 내보냅니다.
+export { clean, isEmpty, pickDate };
 
 /** 정해진 칸을 정해진 순서로 놓고, 그 밖의 칸은 뒤에 그대로 둡니다. */
 export const orderFields = (data) =>
