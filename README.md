@@ -108,6 +108,8 @@ GitHub Pages에는 서버가 없어서, 로그인을 처리할 작은 서비스�
 
 **구성:** [Astro](https://astro.build) 정적 사이트 + [Sveltia CMS](https://github.com/sveltia/sveltia-cms)(`/admin`) + GitHub Actions → GitHub Pages
 
+코드를 고칠 때 지킬 규칙(함께 고칠 파일, 확인 방법)은 [AGENTS.md](AGENTS.md)에 있습니다.
+
 ```
 src/content/
   publications/*.yml   논문 (DOI만 있으면 빌드 시 Crossref로 나머지 자동 입력)
