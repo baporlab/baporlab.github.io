@@ -1,0 +1,16 @@
+{
+  "name": "baporlab-news-summary",
+  "private": true,
+  "type": "module",
+  "description": "관리 화면 뉴스 링크 요약 서버(Cloudflare Worker)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

@@ -1,0 +1,21 @@
+// 뉴스 링크 요약 서버(Cloudflare Worker) 설정. 배포: 이 폴더에서 npx wrangler deploy
+// API 키는 여기에 쓰지 않습니다. npx wrangler secret put ANTHROPIC_API_KEY 로 서버에만 넣습니다.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "baporlab-news-summary",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // 오류 기록(console.warn)만 남기고, 요청마다 머리글(로그인 토큰 포함)이 남는 호출 기록은 끕니다.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // 같은 IP에서 1분에 10번까지. namespace_id는 이 계정 안에서 겹치지 않는 아무 숫자입니다.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "vars": {
+    // 요약 버튼을 쓸 수 있는 관리 화면 주소(쉼표로 구분). 4321은 로컬 개발 서버입니다.
+    "ALLOWED_ORIGINS": "https://baporlab.github.io,http://localhost:4321,http://127.0.0.1:4321",
+    // 이 저장소에 쓸 수 있는 사람만 요약을 쓸 수 있습니다.
+    "REPO": "baporlab/baporlab.github.io"
+  }
+}

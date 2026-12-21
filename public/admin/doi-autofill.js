@@ -156,18 +156,18 @@ export function onPostSave(/** @type {{ entry: { get(key: string): any } }} */ {
 
 const STATUS_ID = 'doi-lookup-status';
 
-/** 칸의 값을 바꾸고 CMS에 알립니다(사람이 입력한 것처럼 input·change 이벤트를 보냄). */
-function setInputValue(/** @type {HTMLInputElement} */ input, /** @type {string} */ value) {
+/** 칸의 값을 바꾸고 CMS에 알립니다(사람이 입력한 것처럼 input·change 이벤트를 보냄). news-summary.js도 씁니다. */
+export function setInputValue(/** @type {HTMLInputElement} */ input, /** @type {string} */ value) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** CMS가 화면을 다시 그릴 때까지 잠깐 기다립니다. */
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+export const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 /** 편집 칸(입력란이나 버튼이 있는 쪽. 미리 보기 쪽에도 같은 표시가 있지만 글자만 있음) */
-const editorSection = (/** @type {string} */ key) =>
+export const editorSection = (/** @type {string} */ key) =>
   [...document.querySelectorAll(`section[data-key-path="${key}"]`)].find((s) => s.querySelector('input, button'));
 
 /** @returns {HTMLInputElement | null} */
