@@ -1,0 +1,36 @@
+name: Check external links
+
+# 담당자가 적은 외부 링크와 논문 DOI가 아직 열리는지 일주일에 한 번 확인합니다 (scripts/check-links.mjs).
+# 끊긴 링크가 있으면 이 실행이 실패로 표시되고, 실행 화면의 Summary에 주소와 파일이 나옵니다.
+# 사이트 배포와는 관계없습니다. 실패해도 사이트는 그대로입니다.
+on:
+  schedule:
+    - cron: '0 0 * * 1' # 매주 월요일 00:00 UTC (한국 시간 09:00)
+  workflow_dispatch: # Actions 화면에서 "Run workflow"로 바로 실행
+
+# 저장소를 읽기만 합니다.
+permissions:
+  contents: read
+
+concurrency:
+  group: links
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: 외부 링크·DOI 검사
+        run: node scripts/check-links.mjs

@@ -137,6 +137,7 @@ public/admin/          관리 화면 (config.yml 에 입력 폼 정의)
 scripts/fill-doi.mjs       DOI → Crossref 메타데이터 자동 입력
 scripts/check-content.mjs  DOI 형식, 사진 누락 등 입력 오류 검사, 중복 DOI 경고 (빌드 전에 실행)
 scripts/dev-admin.mjs      개발용 관리 화면 (/admin-dev/, 개발 서버에서만)
+scripts/check-links.mjs    내용에 적힌 외부 링크·논문 DOI가 열리는지 확인 (매주, .github/workflows/links.yml)
 tests/                     기능별 테스트 (아래 "테스트")
 .githooks/pre-push         푸시 전 자동 점검
 eslint.config.mjs          코드 검사(ESLint) 설정
@@ -236,6 +237,7 @@ npm run test:live                             # 지금 실제 내용으로 확�
 | `git-hook.test.mjs` | 푸시 전 자동 점검 |
 | `openings.test.mjs` | 모집 공고: 모집 중·마감·상시·비공개·공고 없음, 마감 판정 |
 | `dev-admin.test.mjs` | 개발용 관리 화면: GitHub에 닿지 않는지, 배포본에 안 들어가는지 |
+| `check-links.test.mjs` | 외부 링크 검사: 주소 뽑기, 공개 안 한 글 빼기, DOI는 넘겨주기만 확인, 경고·끊김 판정, 다시 묻기 (가짜 응답) |
 | `seo.test.mjs` | 검색·공유 정보: sitemap, robots.txt, 페이지별 제목·설명, 공유 미리보기, 구조화 데이터, 언어 표시 |
 | `live/pages.test.mjs` | 실제 내용으로 만든 페이지: 내용 파일에 적은 것이 나오는지, 링크·이미지가 깨지지 않았는지 |
 | `live/content.test.mjs` | 실제 내용이 틀과 빌드 전 검사를 통과하는지 |
@@ -256,3 +258,5 @@ npm run test:live                             # 지금 실제 내용으로 확�
 6. GitHub Pages 배포
 
 2~4번에서 실패하면 배포되지 않고 기존 사이트가 유지됩니다.
+
+**외부 링크 검사:** 매주 월요일 09시(한국 시간)에 Actions의 **Check external links**([.github/workflows/links.yml](.github/workflows/links.yml))가 내용에 적힌 외부 링크와 논문 DOI를 확인합니다. 끊긴 링크가 있으면 실행이 실패로 표시되고, 실행 화면의 Summary에 주소와 파일이 나옵니다. 403·429는 사이트가 자동 접속을 막은 경우가 많아 경고만 합니다. 직접 실행: `npm run check-links`. 사이트 배포와는 관계없습니다. 저장소에 60일 동안 활동이 없으면 GitHub가 정기 실행을 멈추므로, 그때는 Actions 화면에서 다시 켭니다.
