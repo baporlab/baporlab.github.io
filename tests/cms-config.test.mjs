@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { schemas, shapes } from '../src/content.schemas.ts';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, DEFAULT_POSITION, IMAGE_DIR, MEMBER_GROUPS, OPENING_POSITIONS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_POSITION, IMAGE_DIR, MEMBER_GROUPS, OPENING_POSITIONS, PUBLICATION_FIELDS, imageFile, isDoi } from '../src/lib/rules.mjs';
 import { ROOT, cms, cmsCollection as collection, cmsField as field, cmsMenu, tags } from './helpers.mjs';
 
 const values = (f) => f.options.map((o) => o.value);
@@ -98,11 +98,6 @@ test('관리 화면: 사이트에 꼭 필요한 칸은 관리 화면에서도 �
   }
 });
 
-test('관리 화면: 표시 순서의 기본값이 사이트 기본값과 같다', () => {
-  assert.equal(field('research', 'order').default, DEFAULT_ORDER);
-  assert.equal(schemas.research.parse({ image: '/images/research/r.png' }).order, DEFAULT_ORDER);
-});
-
 test('관리 화면: 구성원은 숫자로 순서를 넣지 않고, 구성원 순서 목록에서 끌어서 정한다', () => {
   assert.equal(collection('members').fields.find((f) => f.name === 'order'), undefined, '구성원 폼에 숫자 순서 칸이 남아 있습니다');
   const team = collection('settings').files.find((f) => f.name === 'team');
@@ -114,6 +109,26 @@ test('관리 화면: 구성원은 숫자로 순서를 넣지 않고, 구성원 �
   assert.equal(list.field.collection, 'members');
   assert.equal(list.field.value_field, undefined);
   assert.deepEqual(schemas.team.parse({}).order, []);
+});
+
+test('관리 화면: 연구 이미지는 숫자로 순서를 넣지 않고, 연구 이미지 순서 목록에서 끌어서 정한다', () => {
+  assert.equal(collection('research').fields.find((f) => f.name === 'order'), undefined, '연구 이미지 폼에 숫자 순서 칸이 남아 있습니다');
+  assert.ok(!collection('research').summary.includes('order'), '목록 요약에 옛 순서 숫자가 남아 있습니다');
+  assert.ok(!collection('research').sortable_fields.fields.includes('order'));
+  const setting = collection('settings').files.find((f) => f.name === 'research_order');
+  assert.equal(setting.file, 'src/content/settings/research_order.yml');
+  const list = setting.fields.find((f) => f.name === 'order');
+  assert.equal(list.widget, 'list');
+  assert.equal(list.collapsed, true);
+  assert.equal(list.add_to_top, false, '새 항목은 끝에 붙어야 합니다');
+  assert.equal(list.summary, `{{fields.${list.field.name}}}`);
+  // 목록 값은 연구 이미지 파일 이름(relation의 기본 값)이어야 사이트(src/lib/data.ts)가 알아봅니다.
+  assert.equal(list.field.widget, 'relation');
+  assert.equal(list.field.collection, 'research');
+  assert.equal(list.field.value_field, undefined);
+  assert.deepEqual(schemas.research_order.parse({}).order, []);
+  // 예전 파일에 남은 숫자는 받기만 하고 기본값을 넣지 않는다
+  assert.equal(schemas.research.parse({ image: '/images/research/r.png' }).order, undefined);
 });
 
 test('관리 화면: 비워도 되는 칸을 모두 빈 글자로 저장해도 틀을 통과한다 (관리 화면은 빈 칸을 \'\'로 저장함)', () => {

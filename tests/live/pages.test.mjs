@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { marked } from 'marked';
 import sharp from 'sharp';
 import { schemas } from '../../src/content.schemas.ts';
-import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, sortMembers, uniqueByDoi } from '../../src/lib/rules.mjs';
+import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, sortMembers, sortResearch, uniqueByDoi } from '../../src/lib/rules.mjs';
 import { ROOT, buildSite, pageFile, readContent, removeSite, squash, tags, textOf } from '../helpers.mjs';
 
 const PAGES = ['/', '/team/', '/research/', '/publications/', '/news/', '/vacancies/'];
@@ -37,7 +37,9 @@ const news = load('news');
 // 구성원은 파일 이름이 id입니다(사이트의 순서 목록 settings/team.yml이 이 이름을 씀).
 const members = readContent('members').map((e) => ({ ...schemas.members.parse(e.data), id: e.file.replace(/^members\/|\.ya?ml$/g, '') }));
 const teamOrder = settings.team?.order ?? [];
-const research = load('research');
+// 연구 이미지도 파일 이름이 id입니다(사이트의 순서 목록 settings/research_order.yml이 이 이름을 씀).
+const research = readContent('research').map((e) => ({ ...schemas.research.parse(e.data), id: e.file.replace(/^research\/|\.ya?ml$/g, '') }));
+const researchOrder = settings.research_order?.order ?? [];
 const day = (d) => d.toISOString().slice(0, 10);
 /** 꾸밈 글(마크다운)이 화면에 보일 때의 글자 */
 const plain = (text) => textOf(marked.parse(text, { async: false }));
@@ -193,17 +195,10 @@ test('구성원: 직책과 이메일이 나오고, 사진이 있는 사람은 �
   }
 });
 
-test('연구: 연구 이미지가 모두 표시 순서대로 나오고, 설명이 대체 글자로 들어간다', () => {
+test('연구: 연구 이미지가 모두 연구 이미지 순서 목록 순으로 나오고, 설명이 대체 글자로 들어간다', () => {
   const html = site.page('/research/');
   const alts = tags(html.slice(html.indexOf('class="research-grid"'), html.indexOf('</main>')), 'img').map((i) => i.alt);
-  const sorted = [...research].sort((a, b) => a.order - b.order);
-  assert.equal(alts.length, sorted.length);
-  // 표시 순서가 같은 그림끼리는 순서가 정해져 있지 않으므로, 순서 값이 같은 묶음 안에서는 종류만 비교합니다.
-  for (const order of new Set(sorted.map((r) => r.order))) {
-    const from = sorted.findIndex((r) => r.order === order);
-    const group = sorted.filter((r) => r.order === order).map((r) => r.title);
-    assert.deepEqual(alts.slice(from, from + group.length).sort(), group.sort(), `표시 순서 ${order}`);
-  }
+  assert.deepEqual(alts, sortResearch(research, researchOrder).map((r) => r.title));
 });
 
 test('연구: 글자가 읽히도록 큰 파일(1200px 이상, 원본이 작으면 원본 크기)을 함께 내보낸다', async () => {

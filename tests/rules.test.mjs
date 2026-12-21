@@ -15,6 +15,7 @@ import {
   normalizeDoi,
   roleRank,
   sortMembers,
+  sortResearch,
   uniqueByDoi,
   usableWidths,
 } from '../src/lib/rules.mjs';
@@ -135,4 +136,14 @@ test('구성원 정렬: 직책 등급 순, 같은 등급은 순서 목록 순, �
   // 목록이 없으면 등급 안에서 이름 순, 원래 배열은 바꾸지 않는다
   assert.deepEqual(sortMembers(list).map((x) => x.id), ['prof', 'new1', 'phd1', 'phd2', 'new2', 'ms1', 'res']);
   assert.equal(list[0].id, 'ms1');
+});
+
+test('연구 이미지 정렬: 순서 목록 순, 목록에 없는 그림은 맨 끝에 설명 순, 지운 항목·중복은 무시', () => {
+  const r = (id, title) => ({ id, title });
+  const list = [r('b', 'Beta'), r('new2', 'Zeta'), r('a', 'Alpha'), r('new1', 'Added'), r('c', 'Gamma')];
+  // 같은 이름이 두 번 있으면 앞의 자리, 목록에 있는데 파일이 없는 이름(gone)은 무시
+  assert.deepEqual(sortResearch(list, ['c', 'gone', 'a', 'b', 'c']).map((x) => x.id), ['c', 'a', 'b', 'new1', 'new2']);
+  // 목록이 없으면 설명 순, 원래 배열은 바꾸지 않는다
+  assert.deepEqual(sortResearch(list).map((x) => x.id), ['new1', 'a', 'b', 'c', 'new2']);
+  assert.equal(list[0].id, 'b');
 });

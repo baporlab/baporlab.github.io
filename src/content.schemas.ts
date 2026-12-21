@@ -2,7 +2,7 @@
 // 원칙: 관리 화면이 저장할 수 있는 내용은 이 틀을 반드시 통과해야 합니다.
 //       그래서 여기서 "필수"인 칸은 관리 화면에서도 필수여야 합니다(tests/cms-config.test.mjs가 검사).
 import { z } from 'astro/zod';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_ORDER, DEFAULT_POSITION, MEMBER_GROUPS, OPENING_POSITIONS } from './lib/rules.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_POSITION, MEMBER_GROUPS, OPENING_POSITIONS } from './lib/rules.mjs';
 
 // 값 목록은 src/lib/rules.mjs 한곳에서 가져옵니다.
 const categories = Object.keys(CATEGORY_LABEL) as [keyof typeof CATEGORY_LABEL, ...(keyof typeof CATEGORY_LABEL)[]];
@@ -59,7 +59,8 @@ export const shapes = {
   research: {
     title: z.string().optional().default(''),
     image: z.string(),
-    order: z.number().optional().default(DEFAULT_ORDER),
+    // 예전 "표시 순서" 숫자. 이제 쓰지 않고(순서는 settings/research_order.yml로 정함), 남아 있는 파일을 위해 받기만 합니다.
+    order: z.number().optional(),
   },
 
   // 사이트 설정 → 홈 화면 (src/content/settings/home.yml)
@@ -72,6 +73,11 @@ export const shapes = {
 
   // 사이트 설정 → 구성원 순서 (src/content/settings/team.yml). 구성원 파일 이름을 같은 직책 안에서 보일 순서대로
   team: {
+    order: z.array(z.string()).optional().default([]),
+  },
+
+  // 사이트 설정 → 연구 이미지 순서 (src/content/settings/research_order.yml). 연구 이미지 파일 이름을 보일 순서대로
+  research_order: {
     order: z.array(z.string()).optional().default([]),
   },
 
@@ -93,5 +99,6 @@ export const schemas = {
   research: entry(shapes.research),
   home: entry(shapes.home),
   team: entry(shapes.team),
+  research_order: entry(shapes.research_order),
   site: entry(shapes.site),
 };

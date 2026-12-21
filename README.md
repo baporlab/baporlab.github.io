@@ -56,7 +56,7 @@ https://baporlab.github.io
 - **졸업·퇴사:** 삭제하지 말고 **구분**을 **졸업생 (Alumni)** 으로 바꿉니다. Team 페이지의 Alumni 목록으로 옮겨집니다.
 
 ### 연구 이미지, 홈 화면, 연락처
-- **연구 소개 이미지:** Research 페이지의 그림입니다. 이미지와 표시 순서를 정합니다.
+- **연구 소개 이미지:** Research 페이지의 그림입니다. 이미지와 설명을 넣고 **Save**를 누르면 맨 끝에 나옵니다. 순서 숫자는 넣지 않습니다. 순서는 **사이트 설정 → 연구 이미지 순서**에서 줄의 손잡이를 끌어서 바꾸고 **Save**를 누릅니다. 새 이미지의 자리를 바꾸려면 그 화면 맨 아래 **추가**로 넣은 뒤 끌어 옮깁니다.
 - **사이트 설정 → 홈 화면:** 상단 사진 슬라이드, 연구실 소개글을 고칩니다.
 - **사이트 설정 → 연락처·채용 안내:** 주소, 이메일, Join us 페이지 맨 위에 늘 보이는 안내 글을 고칩니다. (공고는 **모집 공고** 메뉴에서 올립니다.)
 
@@ -127,8 +127,9 @@ src/content/
   settings/home.yml    홈 화면 (슬라이드, 소개글)
   settings/site.yml    사이트 이름, 연락처, Join us 맨 위 안내 글
   settings/team.yml    구성원 순서 (같은 직책 안에서 보일 순서, 구성원 파일 이름 목록)
+  settings/research_order.yml  연구 이미지 순서 (Research 페이지에 보일 순서, 연구 이미지 파일 이름 목록)
 src/assets/images/     이미지 원본 (team / research / slider / logo / uploads). 관리 화면이 여기에 올립니다
-src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분과 직책 순서, 모집 분야와 마감 판정, 이미지 주소)
+src/lib/rules.mjs      여러 곳에서 함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분과 직책 순서, 연구 이미지 순서, 모집 분야와 마감 판정, 이미지 주소)
 src/lib/seo.mjs        검색·공유 정보 (페이지별 설명 문구, sitemap·robots.txt, 구조화 데이터, 언어 표시)
 src/content.schemas.ts 내용 파일의 틀
 public/admin/          관리 화면 (config.yml 에 입력 폼 정의)

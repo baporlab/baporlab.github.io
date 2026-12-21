@@ -232,6 +232,22 @@ test('날짜: 달력에 없는 뉴스 날짜·논문 게재일은 막고, 있는
   assert.equal(good.code, 0, good.err);
 });
 
+test('연구 이미지 순서: 지운 이미지나 같은 이미지가 두 번 있으면 경고만 하고 통과한다', () => {
+  const ok = check({ 'src/content/settings/research_order.yml': 'order:\n  - r\n' });
+  assert.equal(ok.code, 0, ok.err);
+  assert.doesNotMatch(ok.err, /연구 이미지 순서/);
+  const r = check({ 'src/content/settings/research_order.yml': 'order:\n  - gone\n  - r\n  - r\n' });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, /research_order\.yml: 연구 이미지 순서에 없는 이미지\(gone\)가 있습니다/);
+  assert.match(r.err, /research_order\.yml: 연구 이미지 순서에 같은 이미지\(r\)가 두 번 있습니다/);
+});
+
+test('같은 폴더를 여러 검사가 읽어도 파일 형식 오류는 한 번만 알린다', () => {
+  const r = check({ 'src/content/settings/team.yml': 'order: [\n' });
+  assert.equal(r.code, 1);
+  assert.equal(r.err.match(/team\.yml: 파일 형식 오류/g)?.length, 1, r.err);
+});
+
 test('윈도우 줄 끝(CRLF)으로 저장한 뉴스·공고도 제대로 읽는다', () => {
   const crlf = (s) => s.replace(/\n/g, '\r\n');
   const r = check({

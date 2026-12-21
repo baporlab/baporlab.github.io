@@ -15,4 +15,5 @@ export const collections = {
   home: defineCollection({ loader: files('settings', 'home.{yml,yaml}'), schema: schemas.home }),
   site: defineCollection({ loader: files('settings', 'site.{yml,yaml}'), schema: schemas.site }),
   team: defineCollection({ loader: files('settings', 'team.{yml,yaml}'), schema: schemas.team }),
+  research_order: defineCollection({ loader: files('settings', 'research_order.{yml,yaml}'), schema: schemas.research_order }),
 };

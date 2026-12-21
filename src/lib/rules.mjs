@@ -104,19 +104,38 @@ export const roleRank = (/** @type {unknown} */ role) =>
  * @returns {T[]}
  */
 export function sortMembers(members, order = []) {
-  /** 파일 이름 → 목록에서의 자리 (같은 이름이 두 번 있으면 앞의 자리) */
-  const at = new Map();
-  order.forEach((id, i) => at.has(id) || at.set(id, i));
-  const place = (/** @type {T} */ m) => at.get(m.id) ?? Infinity;
+  const place = placeIn(order);
   return [...members].sort(
     (a, b) => roleRank(a.role) - roleRank(b.role) || place(a) - place(b) || a.name.localeCompare(b.name, 'ko'),
   );
 }
 
-// ───────── 표시 순서 ─────────
+/**
+ * 순서 목록(파일 이름 목록)에서의 자리를 알려 주는 함수를 만듭니다.
+ * 같은 이름이 두 번 있으면 앞의 자리를 쓰고, 목록에 없으면 Infinity(맨 끝)입니다.
+ * @param {readonly string[]} order
+ * @returns {(item: { id: string }) => number}
+ */
+function placeIn(order) {
+  const at = new Map();
+  order.forEach((id, i) => at.has(id) || at.set(id, i));
+  return (item) => at.get(item.id) ?? Infinity;
+}
 
-/** 연구 이미지의 "표시 순서"를 비워 두었을 때의 값. 관리 화면의 기본값과 같습니다. */
-export const DEFAULT_ORDER = 500;
+// ───────── 연구 이미지 순서 ─────────
+
+/**
+ * 연구 이미지를 순서 목록(order: 파일 이름 목록, 사이트 설정 → 연구 이미지 순서) 순으로 늘어놓습니다.
+ * 목록에 없는 그림(새로 올린 것)은 맨 끝에 설명 순으로 붙습니다.
+ * @template {{ id: string, title: string }} T
+ * @param {T[]} items
+ * @param {readonly string[]} [order]
+ * @returns {T[]}
+ */
+export function sortResearch(items, order = []) {
+  const place = placeIn(order);
+  return [...items].sort((a, b) => place(a) - place(b) || a.title.localeCompare(b.title, 'ko') || a.id.localeCompare(b.id));
+}
 
 // ───────── 모집 공고 (Join us) ─────────
 

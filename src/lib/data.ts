@@ -2,7 +2,7 @@ import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
-import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, todayInKorea, uniqueByDoi } from './rules.mjs';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, sortResearch, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
@@ -113,9 +113,11 @@ export async function getMembers() {
   return sortMembers(all.map((e) => ({ ...e.data, id: e.id })), order);
 }
 
+/** 연구 이미지: 사이트 설정 → 연구 이미지 순서(research_order.yml) 순, 거기 없는 그림(새로 올린 것)은 맨 끝 */
 export async function getResearch() {
   const all = await getCollection('research');
-  return all.map((e) => e.data).sort((a, b) => a.order - b.order);
+  const order = (await getEntry('research_order', 'research_order'))?.data.order ?? [];
+  return sortResearch(all.map((e) => ({ ...e.data, id: e.id })), order);
 }
 
 export const fmtDate = (d: Date) =>

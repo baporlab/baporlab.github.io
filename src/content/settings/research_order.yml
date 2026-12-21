@@ -1,0 +1,13 @@
+order:
+  - device
+  - dashboard
+  - heartsound
+  - lungsound
+  - hpi
+  - abp2svv
+  - eeg-rosc
+  - eeg2bis
+  - heartsound-infant
+  - ecg-pvc
+  - ppg2abp
+  - bacteremia

@@ -24,8 +24,8 @@ if (fs.existsSync(CMS_CONFIG)) {
     for (const f of c.files ?? []) cmsFields[f.file] = (f.fields ?? []).map((x) => x.name);
   }
 }
-/** 관리 화면에서 뺐지만 예전 파일에 남아 있을 수 있는 칸 (사이트는 쓰지 않음). 구성원의 옛 "표시 순서" 숫자 */
-const RETIRED_FIELDS = { 'src/content/members': ['order'] };
+/** 관리 화면에서 뺐지만 예전 파일에 남아 있을 수 있는 칸 (사이트는 쓰지 않음). 구성원·연구 이미지의 옛 "표시 순서" 숫자 */
+const RETIRED_FIELDS = { 'src/content/members': ['order'], 'src/content/research': ['order'] };
 
 function warnUnknownFields(file, data) {
   const known = cmsFields[file] ?? cmsFields[path.dirname(file)];
@@ -39,7 +39,15 @@ function warnUnknownFields(file, data) {
 const looksLikeEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
 const looksLikeLink = (v) => /^(https?:\/\/|mailto:|\/)\S+$/.test(String(v).trim());
 
+// 같은 폴더를 여러 검사가 읽어도 파일 형식 오류·없는 칸 경고가 한 번만 나오도록, 읽은 결과를 기억해 두고 다시 씁니다.
+const loaded = new Map();
 function load(dir, exts = /\.ya?ml$/) {
+  const key = `${dir}|${exts}`;
+  if (!loaded.has(key)) loaded.set(key, readDir(dir, exts));
+  return loaded.get(key);
+}
+
+function readDir(dir, exts) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => exts.test(f)).map((f) => {
     const file = path.join(dir, f);
@@ -114,6 +122,19 @@ for (const { file, data } of load('src/content/members')) {
 for (const { file, data } of load('src/content/research')) {
   if (!imageExists(data.image)) errors.push(`${file}: 이미지 파일을 찾을 수 없습니다 (${data.image}).`);
   warnImageType(file, data.image);
+}
+
+// 연구 이미지 순서 목록(사이트 설정 → 연구 이미지 순서): 지운 이미지가 남아 있거나 같은 이미지가 두 번 있으면 알림 (사이트는 무시하고 그려짐)
+{
+  const ids = new Set(load('src/content/research').map(({ file }) => path.basename(file).replace(/\.ya?ml$/, '')));
+  for (const { file, data } of load('src/content/settings').filter(({ file }) => /(^|\/)research_order\.ya?ml$/.test(file))) {
+    const seen = new Set();
+    for (const id of data.order ?? []) {
+      if (!ids.has(id)) warnings.push(`${file}: 연구 이미지 순서에 없는 이미지(${id})가 있습니다. 지운 이미지면 관리 화면 → 사이트 설정 → 연구 이미지 순서에서 빼 주세요.`);
+      if (seen.has(id)) warnings.push(`${file}: 연구 이미지 순서에 같은 이미지(${id})가 두 번 있습니다. 앞의 자리가 쓰입니다.`);
+      seen.add(id);
+    }
+  }
 }
 
 // 홈 슬라이드

@@ -260,6 +260,8 @@ collections:
   - name: research
     label: 연구 소개 이미지
     label_singular: 연구 이미지
+    description: >-
+      새로 올린 이미지는 Research 페이지의 맨 끝에 나옵니다. 순서는 "사이트 설정 → 연구 이미지 순서"에서 끌어서 바꿉니다.
     folder: src/content/research
     extension: yml
     format: yml
@@ -267,13 +269,13 @@ collections:
     delete: true
     slug: "{{uuid_short}}"
     identifier_field: title
-    summary: "{{order}} · {{title}}"
+    summary: "{{title}}"
     media_folder: /src/assets/images/research
     public_folder: /images/research
     sortable_fields:
-      fields: [order, title]
+      fields: [title]
       default:
-        field: order
+        field: title
         direction: ascending
     fields:
       - name: title
@@ -283,12 +285,6 @@ collections:
       - name: image
         label: 이미지
         widget: image
-      - name: order
-        label: 표시 순서
-        widget: number
-        value_type: int
-        default: 500
-        hint: 숫자가 작을수록 앞에 표시됩니다.
 
   # ───────────────────────── 사이트 설정 ─────────────────────────
   - name: settings
@@ -342,6 +338,26 @@ collections:
               collection: members
               search_fields: [name]
               display_fields: ["{{name}} · {{role}}"]
+      - name: research_order
+        label: 연구 이미지 순서
+        file: src/content/settings/research_order.yml
+        fields:
+          - name: order
+            label: Research 페이지에 보이는 순서
+            hint: >-
+              Research 페이지에는 이 목록 순서대로 나옵니다. 항목 왼쪽 손잡이를 끌어서 옮기세요.
+              새로 올린 이미지는 이 목록에 없어도 맨 끝에 나옵니다. 자리를 바꾸려면 "추가"로 넣고 끌어 옮기세요.
+            widget: list
+            collapsed: true
+            summary: "{{fields.research}}"
+            add_to_top: false
+            field:
+              name: research
+              label: 연구 이미지
+              widget: relation
+              collection: research
+              search_fields: [title]
+              display_fields: ["{{title}}"]
       - name: site
         label: 연락처·채용 안내
         file: src/content/settings/site.yml
