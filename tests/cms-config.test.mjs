@@ -177,7 +177,7 @@ test('관리 화면 프로그램: 정해진 버전을 불러오고, 원본과 �
   assert.equal(remote.length, 1, '밖에서 불러오는 스크립트는 CMS 하나뿐이어야 합니다');
   const [s] = remote;
   assert.match(s.src, /^https:\/\/unpkg\.com\/@sveltia\/cms@\d+\.\d+\.\d+\/dist\/sveltia-cms\.js$/, '버전을 정확히 적어야 합니다(@latest나 버전 없는 주소는 안 됨)');
-  assert.match(s.integrity ?? '', /^sha384-[A-Za-z0-9+/]{64}$/, 'integrity 값이 없거나 모양이 틀립니다 (README "관리 화면(CMS) 버전 올리기")');
+  assert.match(s.integrity ?? '', /^sha384-[A-Za-z0-9+/]{64}$/, 'integrity 값이 없거나 모양이 틀립니다 (README "3-6. 유지보수 방법")');
   assert.equal(s.crossorigin, 'anonymous', 'integrity를 확인하려면 crossorigin="anonymous"가 있어야 합니다');
 });
 

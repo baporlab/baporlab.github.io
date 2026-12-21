@@ -12,7 +12,7 @@
 //   CMS는 다른 칸을 채우는 공개 방법이 없습니다(커스텀 위젯은 자기 칸만 바꿀 수 있고, 내부 저장소는 밖에 열려 있지 않음).
 //   CMS를 올려 칸 모양이 바뀌면 표시·미리 채우기만 안 되고, 저장과 저장 때 채우기(2)는 그대로 됩니다.
 //   커스텀 위젯(registerFieldType)을 쓰지 않는 이유: 기본 칸에만 있는 같은 DOI 막기(unique)가 빠지고,
-//   등록이 깨지면 관리 화면 전체가 열리지 않습니다. CMS를 올릴 때는 README "관리 화면(CMS) 버전 올리기"의 확인을 따릅니다.
+//   등록이 깨지면 관리 화면 전체가 열리지 않습니다. CMS를 올릴 때는 README "3-6. 유지보수 방법"의 확인을 따릅니다.
 import { AUTOFILL_FIELDS, DOI_PATTERN, isEmpty, metaFromCrossref, normalizeDoi } from './crossref.js';
 
 const API = 'https://api.crossref.org/works/';

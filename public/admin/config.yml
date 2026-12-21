@@ -6,7 +6,7 @@ backend:
   repo: baporlab/baporlab.github.io
   branch: master
   # 로그인: Sveltia CMS Additions (아이디/비밀번호 로그인, GitHub 계정 불필요)
-  # base_url은 Cloudflare에 배포한 Additions Worker 주소입니다. README.md 2-2 참고.
+  # base_url은 Cloudflare에 배포한 Additions Worker 주소입니다. README.md "2-1. 처음 한 번 하는 설정" 참고.
   auth_type: additions
   base_url: https://sveltia-cms-additions.khs0330kr.workers.dev
   commit_messages:

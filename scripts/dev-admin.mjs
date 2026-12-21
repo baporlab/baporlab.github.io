@@ -5,7 +5,7 @@
 //   - 실제 저장소 이름·로그인 서비스 주소를 빼고, 브라우저가 GitHub에 접속하지 못하게(CSP) 해서
 //     여기서는 GitHub 로그인도 GitHub 저장(커밋)도 할 수 없습니다.
 //   - 개발 서버의 요청 처리기로만 붙으므로 배포본(dist)에는 파일이 생기지 않습니다(tests/dev-admin.test.mjs가 검사).
-// 쓰는 법은 README "개발용 관리 화면" 참고.
+// 쓰는 법은 README "3-2. 로컬 실행과 개발용 관리 화면" 참고.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse, stringify } from 'yaml';

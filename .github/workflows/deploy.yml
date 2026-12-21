@@ -88,7 +88,7 @@ jobs:
           restore-keys: |
             astro-assets-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      # 입력 실수는 여기서 먼저 한글 메시지로 알려 줍니다 (README "반영이 안 될 때").
+      # 입력 실수는 여기서 먼저 한글 메시지로 알려 줍니다 (README "1-7. 반영이 안 될 때").
       - name: 콘텐츠 검사 & 사이트 빌드
         run: npm run build
 
