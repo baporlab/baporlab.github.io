@@ -15,6 +15,12 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    # TypeScript 7(주판)은 아직 받지 않습니다. 타입 검사(@astrojs/check)와 코드 검사(typescript-eslint)가
+    # TypeScript 7을 지원하지 않아 npm ci부터 실패합니다(2026-12-21, PR #6).
+    # 두 패키지가 TypeScript 7을 지원하는 판을 내면 이 ignore를 지웁니다.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

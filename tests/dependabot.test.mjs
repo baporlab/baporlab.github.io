@@ -27,3 +27,11 @@ test('PR은 master를 대상으로 하고(배포는 사람이 합칠 때만), �
   assert.ok(groups.length > 0, '작은 판올림은 PR 하나로 묶습니다');
   for (const g of groups) assert.ok(!(g['update-types'] ?? []).includes('major'), 'astro 같은 큰 판올림은 따로 확인합니다');
 });
+
+test('typescript는 주판(major) 올림만 무시하고, 작은 판올림은 계속 받는다 (지원되면 지울 것)', () => {
+  const ignores = update('npm').ignore ?? [];
+  const ts = ignores.filter((i) => i['dependency-name'] === 'typescript');
+  assert.equal(ts.length, 1);
+  assert.deepEqual(ts[0]['update-types'], ['version-update:semver-major'], 'typescript의 작은 판올림까지 막지 않습니다');
+  for (const i of ignores) assert.ok(i['update-types']?.length, `${i['dependency-name']}: 모든 판올림을 무시하지 않습니다`);
+});
