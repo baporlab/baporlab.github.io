@@ -209,7 +209,7 @@ npm test           # 테스트 전체 (아래 "테스트")
 ```
 
 **푸시 전 자동 점검:** 저장소를 받은 뒤 한 번 `npm run hooks`를 실행해 두면, `git push` 할 때마다 `npm run verify`가 먼저 돌고 실패하면 푸시되지 않습니다([.githooks/pre-push](.githooks/pre-push)).
-- `master`로 바로 푸시하는 것도 막습니다. `master`에 올리면 곧바로 실제 사이트에 배포되기 때문입니다.
+- `master`로 푸시할 때도 같은 점검을 돌리고, 통과하면 푸시됩니다(막지는 않음). `master`에 올리면 곧바로 실제 사이트에 배포되므로 점검이 통과한 것만 올라갑니다.
 - 끄기: `git config --unset core.hooksPath`. 한 번만 건너뛰기: `git push --no-verify`.
 - 내 컴퓨터에서 푸시할 때만 돕니다. 관리 화면과 봇이 GitHub에서 하는 저장에는 영향이 없습니다.
 
