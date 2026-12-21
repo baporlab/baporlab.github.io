@@ -176,10 +176,10 @@ npm run preview    # 빌드 결과(dist/)를 배포와 같은 모습으로 보�
 - 시험용으로 만든 글은 커밋하기 전에 지웁니다.
 - http://localhost:4321/admin/index.html (실제 관리 화면)에서는 로그인하지 않습니다. 로그인하면 실제 저장소의 `master`에 바로 저장되어 사이트에 배포됩니다.
 
-**관리 화면(CMS) 버전 올리기:** 관리 화면 프로그램은 [public/admin/index.html](public/admin/index.html)에서 unpkg의 정해진 버전(`@sveltia/cms@0.272.0`)을 불러옵니다. `integrity` 값은 그 버전 원본 파일의 지문이라, CDN의 파일이 바뀌거나 중간에 바꿔치기되면 브라우저가 실행하지 않습니다(관리 화면이 빈 화면으로 열림). 버전을 올릴 때는 주소의 버전과 `integrity`를 함께 바꿉니다.
+**관리 화면(CMS) 버전 올리기:** 관리 화면 프로그램은 [public/admin/index.html](public/admin/index.html)에서 unpkg의 정해진 버전(`@sveltia/cms@5.15.0`)을 불러옵니다. `integrity` 값은 그 버전 원본 파일의 지문이라, CDN의 파일이 바뀌거나 중간에 바꿔치기되면 브라우저가 실행하지 않습니다(관리 화면이 빈 화면으로 열림). 버전을 올릴 때는 주소의 버전과 `integrity`를 함께 바꿉니다.
 
 ```bash
-V=0.272.0   # 올릴 버전
+V=5.15.0   # 올릴 버전
 curl -sL "https://unpkg.com/@sveltia/cms@$V/dist/sveltia-cms.js" | openssl dgst -sha384 -binary | openssl base64 -A
 # 출력 앞에 sha384- 를 붙여 integrity에 넣습니다.
 ```

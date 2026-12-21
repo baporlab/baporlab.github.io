@@ -18,7 +18,8 @@ backend:
 
 site_url: https://baporlab.github.io
 display_url: https://baporlab.github.io
-logo_url: /images/favicon.ico
+logo:
+  src: /images/favicon.ico
 
 # 이미지는 src/assets/images/ 아래에 저장하고, 내용 파일에는 /images/… 로 적습니다.
 # 이 폴더의 이미지는 빌드할 때 화면 크기에 맞는 작은 파일로 만들어집니다(src/lib/images.ts).
