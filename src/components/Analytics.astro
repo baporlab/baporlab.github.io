@@ -1,0 +1,20 @@
+---
+// Google Analytics(GA4) 추적 코드. 측정 ID가 없거나 배포 빌드가 아니면 아무것도 넣지 않습니다(src/lib/analytics.mjs).
+import { GA_CONFIG, analyticsId } from '../lib/analytics.mjs';
+const gaId = analyticsId({ prod: import.meta.env.PROD });
+const config = { ...GA_CONFIG };
+---
+{gaId && (
+  <>
+    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+    <script is:inline define:vars={{ gaId, config }}>
+      window.dataLayer = window.dataLayer || [];
+      // gtag.js는 배열이 아니라 arguments 객체를 받아야 동작합니다(Google 안내 코드 그대로).
+      // eslint-disable-next-line prefer-rest-params
+      function gtag() { dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', gaId, config);
+    </script>
+  </>
+)}

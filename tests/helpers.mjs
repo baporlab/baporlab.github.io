@@ -25,7 +25,7 @@ export const removeSite = (dir) => fs.rmSync(dir, { recursive: true, force: true
 // 테스트가 GitHub Actions 안에서 돌아도 가짜 내용의 알림·요약이 실제 실행 화면에 섞이지 않게 뺍니다.
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
-  for (const k of ['GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY', 'CROSSREF_API', 'CROSSREF_RETRY_MS', 'CROSSREF_TIMEOUT_MS']) delete env[k];
+  for (const k of ['GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY', 'CROSSREF_API', 'CROSSREF_RETRY_MS', 'CROSSREF_TIMEOUT_MS', 'GA_MEASUREMENT_ID', 'ANALYTICS']) delete env[k];
   return { ...env, ...extra };
 }
 

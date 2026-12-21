@@ -148,6 +148,17 @@
 - 매주 링크 검사(**Check external links**) 결과를 반영 기록 화면에서 보고, 실패면 1-7처럼 작성자에게 알립니다. 저장소에 60일 동안 변경이 없으면 GitHub가 정기 검사를 멈추므로, 그때는 반영 기록 화면에서 다시 켭니다.
 - **공고 예약 게시도 같은 이유로 멈출 수 있습니다.** 매시간 도는 예약 실행(**Build & deploy site**의 schedule)도 저장소에 60일 동안 커밋이 없으면 GitHub이 멈춥니다(관리 화면에서 글을 저장하면 커밋이므로 평소에는 멈추지 않음). 멈추면 GitHub 저장소 **Actions → Build & deploy site**에 노란 알림과 **Enable workflow** 단추가 나오니 눌러서 다시 켭니다. 켜기 전에 게시 시작일이 지난 공고가 있으면 같은 화면의 **Run workflow**로 한 번 배포하면 바로 나옵니다.
 
+
+### 2-5. 방문 통계 (Google Analytics)
+
+사이트 방문 통계는 Google Analytics 4(GA4)로 봅니다. 통계 화면: https://analytics.google.com
+
+- **처음 켜기:** GA4에서 속성과 웹 스트림(주소 `https://baporlab.github.io`)을 만들고 측정 ID(`G-`로 시작)를 받아 개발자에게 넘깁니다. 개발자가 [src/lib/analytics.mjs](src/lib/analytics.mjs)의 `GA_MEASUREMENT_ID` 한 줄에 넣어 배포하면, 그다음 배포부터 모든 공개 페이지에 추적 코드가 들어갑니다. 값을 비우면 다시 아무것도 넣지 않습니다.
+- **들어가는 곳:** 공개 페이지(Home, Team, Research, Publications, News, Join us와 공고 페이지)만입니다. 관리 화면(`/admin`), 개발용 관리 화면, 개발자 컴퓨터에서 만든 사이트에는 넣지 않으므로 시험하느라 연 화면은 통계에 잡히지 않습니다.
+- **개인정보:** GA4는 IP 주소를 저장하지 않습니다. 광고용 Google 신호와 광고 맞춤 설정은 코드에서 끄고, GA4 관리 화면의 **데이터 수집**에서도 Google 신호를 켜지 않습니다. 데이터 보관 기간은 **관리 → 데이터 설정 → 데이터 보관**에서 정합니다(기본 2개월). 쿠키로 방문을 세므로, 연구실·병원 개인정보 안내에 적어야 하는지 운영 책임자가 확인합니다.
+- **권한:** 통계를 볼 사람은 GA4 **관리 → 속성 액세스 관리**에서 "뷰어"로 더합니다. 관리자 권한은 운영 책임자만 둡니다. 담당자가 바뀌면 2-3 점검표와 함께 이 권한도 넘깁니다.
+- **확인:** 배포 뒤 GA4 **보고서 → 실시간**을 연 채 사이트를 열면 1분 안에 방문 1이 보입니다. 광고 차단 프로그램을 켠 브라우저는 잡히지 않습니다.
+
 ---
 
 ## 3부 개발자용
@@ -172,6 +183,7 @@ src/lib/rules.mjs            함께 쓰는 규칙 (DOI 정리, 뉴스 분류, �
 src/lib/seo.mjs              검색·공유 정보 (설명 문구, sitemap·robots.txt, 구조화 데이터, 언어 표시)
 src/lib/openings.mjs         모집 공고 본문 다듬기 (목록 요약, 같은 제목 줄 빼기, 한글에 붙은 굵게)
 src/lib/dev-content.mjs      시험용 내용 파일(-dev) 규칙
+src/lib/analytics.mjs        방문 통계(Google Analytics) 측정 ID와 넣는 조건
 src/content.schemas.ts       내용 파일의 틀
 public/admin/                관리 화면 (config.yml에 입력 칸 정의)
   doi-autofill.js            논문 입력 돕기 (DOI 미리 찾기·빈 칸 채우기, 저장 때 채우기, 저장 뒤 알림)
@@ -240,6 +252,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 | `news-summary.test.mjs` | 뉴스 링크 요약 서버 (가짜 GitHub·기사·Claude) |
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 |
 | `openings.test.mjs` | 모집 공고와 마감 판정 |
+| `analytics.test.mjs` | 방문 통계 추적 코드가 배포 빌드의 공개 페이지에만 들어가고 관리 화면·내 컴퓨터 빌드에는 없는지 |
 | `scheduled-openings.test.mjs` | 공고 예약 게시: 게시 시작일 전 공고가 빌드 결과에 없는지, 예약 실행이 다시 빌드할 때를 맞게 고르는지, 게시일 |
 | `seo.test.mjs` | 검색·공유 정보 |
 | `dev-admin.test.mjs` | 개발용 관리 화면이 GitHub에 닿지 않고 배포본에 안 들어가는지 |
