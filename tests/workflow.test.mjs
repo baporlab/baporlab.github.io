@@ -106,6 +106,16 @@ test('테스트: 코드 테스트는 배포를 막고, 실제 내용에 기대�
   assert.match(pkg.scripts['test:live'], /"tests\/live\/\*\.test\.mjs"/);
 });
 
+test('빌드: 사진 변환 결과(node_modules/.astro/assets)를 npm ci 뒤, 빌드 전에 캐시에서 받는다', () => {
+  const cache = step('사진 변환 결과 캐시');
+  assert.ok(cache, '빌드 작업에 사진 캐시 단계가 없습니다');
+  assert.match(cache.uses, /^actions\/cache@/);
+  assert.equal(cache.with.path, 'node_modules/.astro/assets');
+  assert.match(cache.with.key, /hashFiles\('src\/assets\/images\/\*\*'\)/, '사진이 바뀌면 키도 바뀌어야 합니다');
+  assert.match(cache.with.key, /hashFiles\('package-lock\.json'\)/, 'Astro 판이 바뀌면 키도 바뀌어야 합니다');
+  assert.ok(index('npm ci') < index('사진 변환 결과 캐시') && index('사진 변환 결과 캐시') < index('콘텐츠 검사'), 'npm ci → 캐시 → 빌드 순서여야 합니다');
+});
+
 test('Node 버전: 워크플로는 .nvmrc를 읽고, .nvmrc와 package.json engines의 주 버전이 같다', () => {
   assert.equal(step('setup-node').with['node-version-file'], '.nvmrc');
   assert.equal(fillStep('setup-node').with['node-version-file'], '.nvmrc');

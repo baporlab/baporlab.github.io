@@ -250,7 +250,7 @@ npm run test:live                             # 지금 실제 내용으로 확�
 `master`에 push하면 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)이 다음 순서로 실행됩니다. PR에서는 2~5번만 실행해 확인합니다(DOI 조회와 배포는 하지 않음).
 1. DOI 자동 입력, 결과가 있으면 커밋
 2. 콘텐츠 검사
-3. 빌드
+3. 빌드 (사진 WebP 변환 결과는 지난 실행의 캐시를 받아 바뀐 사진만 새로 만듦)
 4. 코드 검사 (lint, 타입, 코드 테스트)
 5. 실제 내용으로 페이지 확인 (`master`에서는 실패해도 배포를 계속하고 실행 기록에만 남김)
 6. GitHub Pages 배포
