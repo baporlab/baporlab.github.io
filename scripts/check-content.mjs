@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { keepContent } from '../src/lib/dev-content.mjs';
 import { OPENING_POSITIONS, WEB_IMAGE, doiKey, imageFile, isDoi } from '../src/lib/rules.mjs';
 import { addSummary, annotate, cell } from './report.mjs';
 
@@ -49,7 +50,7 @@ function load(dir, exts = /\.ya?ml$/) {
 
 function readDir(dir, exts) {
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((f) => exts.test(f)).map((f) => {
+  return fs.readdirSync(dir).filter((f) => exts.test(f) && keepContent(f)).map((f) => {
     const file = path.join(dir, f);
     try {
       const raw = fs.readFileSync(file, 'utf8');

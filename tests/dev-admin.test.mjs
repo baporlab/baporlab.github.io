@@ -6,7 +6,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { parse } from 'yaml';
-import devAdmin, { DEV_ADMIN_BACKEND, DEV_ADMIN_CSP, DEV_ADMIN_PATH, devAdminConfig, devAdminHtml, devAdminMiddleware } from '../scripts/dev-admin.mjs';
+import devAdmin, { DEV_ADMIN_BACKEND, DEV_ADMIN_CSP, DEV_ADMIN_PATH, DEV_SLUG_SUFFIX, devAdminConfig, devAdminHtml, devAdminMiddleware } from '../scripts/dev-admin.mjs';
+import { isDevContent } from '../src/lib/dev-content.mjs';
 import { ROOT, buildSite, cms, removeSite, tags } from './helpers.mjs';
 
 const realYaml = fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8');
@@ -43,10 +44,28 @@ test('개발용 설정: 저장소 연결에 실제 저장소 이름·로그인 �
   assert.match(dev.backend.repo, /^_/);
 });
 
-test('개발용 설정: 칸과 메뉴는 실제 관리 화면과 한 원본을 같이 쓴다', () => {
-  const rest = (config) => Object.fromEntries(Object.entries(config).filter(([key]) => key !== 'backend'));
+test('개발용 설정: 칸과 메뉴는 실제 관리 화면과 한 원본을 같이 쓴다 (새 글 이름의 -dev만 다름)', () => {
+  const noSlug = (c) => Object.fromEntries(Object.entries(c).filter(([key]) => key !== 'slug'));
+  const rest = (config) => ({ ...Object.fromEntries(Object.entries(config).filter(([key]) => key !== 'backend')), collections: config.collections.map(noSlug) });
   assert.deepEqual(rest(dev), rest(cms));
   assert.ok(dev.collections.length > 0);
+});
+
+test('개발용 설정: 새로 만드는 글은 파일 이름 끝에 -dev가 붙어 git에 올라가지 않는다', () => {
+  const folders = cms.collections.filter((c) => c.folder && c.slug);
+  assert.ok(folders.length >= 4);
+  for (const c of folders) {
+    const d = dev.collections.find((x) => x.name === c.name);
+    assert.equal(d.slug, `${c.slug}${DEV_SLUG_SUFFIX}`, c.name);
+    const file = `${c.folder}/2026-12-21-abc${DEV_SLUG_SUFFIX}.${c.extension ?? 'yml'}`;
+    assert.ok(isDevContent(file), file);
+  }
+  // 파일이 정해진 메뉴(사이트 설정)는 그대로
+  assert.deepEqual(dev.collections.find((c) => c.name === 'settings'), cms.collections.find((c) => c.name === 'settings'));
+  // 이미 -dev인 설정을 다시 거쳐도 두 번 붙지 않음
+  assert.equal(parse(devAdminConfig(devAdminConfig(realYaml))).collections.find((c) => c.name === 'news').slug, dev.collections.find((c) => c.name === 'news').slug);
+  const ignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  assert.match(ignore, /^src\/content\/\*\*\/\*-dev\.\*$/m);
 });
 
 test('개발용 화면: 브라우저가 GitHub·로그인 서비스에 접속하지 못하게 막는다 (CSP)', () => {

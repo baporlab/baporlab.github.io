@@ -1,8 +1,11 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { schemas } from './content.schemas.ts';
+import { DEV_CONTENT_GLOB, hideDevContent } from './lib/dev-content.mjs';
 
-const files = (dir: string, pattern = '**/*.{yml,yaml}') => glob({ pattern, base: `./src/content/${dir}` });
+// 이름 끝이 -dev인 시험용 파일은 npm run verify 때만 뺍니다(src/lib/dev-content.mjs).
+const files = (dir: string, pattern = '**/*.{yml,yaml}') =>
+  glob({ pattern: hideDevContent() ? [pattern, DEV_CONTENT_GLOB] : pattern, base: `./src/content/${dir}` });
 
 export const collections = {
   publications: defineCollection({ loader: files('publications'), schema: schemas.publications }),

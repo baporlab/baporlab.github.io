@@ -2,6 +2,7 @@ import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
+import { keepContent } from './dev-content.mjs';
 import { fixCjkStrong, openingSummary, stripTitleHeading } from './openings.mjs';
 import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, sortResearch, todayInKorea, uniqueByDoi } from './rules.mjs';
 
@@ -65,7 +66,9 @@ export async function getNewsFeed(): Promise<FeedItem[]> {
 }
 
 // 모집 공고는 한 건도 없을 때가 흔합니다. 내용 컬렉션은 비어 있으면 빌드할 때마다 경고를 내므로 파일을 직접 읽습니다.
-const openingFiles = import.meta.glob<string>('/src/content/openings/*.md', { query: '?raw', import: 'default', eager: true });
+const openingFiles = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('/src/content/openings/*.md', { query: '?raw', import: 'default', eager: true })).filter(([file]) => keepContent(file)),
+);
 
 export type Opening = {
   id: string;

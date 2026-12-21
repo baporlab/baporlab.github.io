@@ -2,6 +2,8 @@
 //
 // 실제 관리 화면(/admin)과 같은 입력 화면을, 로그인 없이 내 컴퓨터의 작업 폴더 파일만 고치도록 엽니다.
 //   - 칸과 메뉴는 public/admin/config.yml 하나를 같이 씁니다. 저장소 연결(backend)만 아래 값으로 바꿉니다.
+//   - 여기서 새로 만든 글은 파일 이름 끝에 -dev가 붙어 git에 올라가지 않습니다(.gitignore, src/lib/dev-content.mjs).
+//     이미 있는 글을 고치면 이름은 그대로이므로, 실제 내용 파일은 고친 뒤 되돌려야 합니다.
 //   - 실제 저장소 이름·로그인 서비스 주소를 빼고, 브라우저가 GitHub에 접속하지 못하게(CSP) 해서
 //     여기서는 GitHub 로그인도 GitHub 저장(커밋)도 할 수 없습니다.
 //   - 개발 서버의 요청 처리기로만 붙으므로 배포본(dist)에는 파일이 생기지 않습니다(tests/dev-admin.test.mjs가 검사).
@@ -29,11 +31,20 @@ export const DEV_ADMIN_CSP = [
   'manifest-src blob:',
 ].join('; ');
 
-/** 실제 관리 화면 설정(yml 글자)에서 저장소 연결만 바꾼 개발용 설정(yml 글자)을 만듭니다. */
+/** 새 글 파일 이름 끝에 붙이는 말. 이 이름의 내용 파일은 git에 올라가지 않습니다. */
+export const DEV_SLUG_SUFFIX = '-dev';
+
+/**
+ * 실제 관리 화면 설정(yml 글자)에서 저장소 연결을 바꾸고, 새 글 파일 이름(slug) 끝에 -dev를 붙인 개발용 설정(yml 글자)을 만듭니다.
+ * 사이트 설정처럼 파일이 정해진 메뉴(files)는 이름이 바뀌지 않습니다.
+ */
 export function devAdminConfig(/** @type {string} */ realConfigYaml) {
   const config = parse(realConfigYaml);
   config.backend = { ...DEV_ADMIN_BACKEND, auth_methods: [...DEV_ADMIN_BACKEND.auth_methods] };
-  return `# 개발용 설정: public/admin/config.yml에서 backend만 바꿔 만든 것입니다(scripts/dev-admin.mjs).\n${stringify(config)}`;
+  for (const c of config.collections ?? []) {
+    if (c.folder && typeof c.slug === 'string' && !c.slug.endsWith(DEV_SLUG_SUFFIX)) c.slug += DEV_SLUG_SUFFIX;
+  }
+  return `# 개발용 설정: public/admin/config.yml에서 backend를 바꾸고 새 글 이름 끝에 -dev를 붙여 만든 것입니다(scripts/dev-admin.mjs).\n${stringify(config)}`;
 }
 
 /** 실제 관리 화면 HTML에 접속 제한(CSP)과 "개발용" 표시를 더합니다. CMS 스크립트 주소(버전)는 그대로 씁니다. */

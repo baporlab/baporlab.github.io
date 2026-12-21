@@ -167,6 +167,8 @@ src/content/                 내용 (관리 화면이 저장, 요청 없이 고�
 src/assets/images/           이미지 원본 (team, research, slider, logo, uploads). 관리 화면이 여기에 올림
 src/lib/rules.mjs            함께 쓰는 규칙 (DOI 정리, 뉴스 분류, 구성원 구분·직책 순서, 연구 이미지 순서, 모집 마감, 이미지 주소)
 src/lib/seo.mjs              검색·공유 정보 (설명 문구, sitemap·robots.txt, 구조화 데이터, 언어 표시)
+src/lib/openings.mjs         모집 공고 본문 다듬기 (목록 요약, 같은 제목 줄 빼기, 한글에 붙은 굵게)
+src/lib/dev-content.mjs      시험용 내용 파일(-dev) 규칙
 src/content.schemas.ts       내용 파일의 틀
 public/admin/                관리 화면 (config.yml에 입력 칸 정의)
   doi-autofill.js            논문 입력 돕기 (DOI 미리 찾기·빈 칸 채우기, 저장 때 채우기, 저장 뒤 알림)
@@ -198,11 +200,13 @@ Node는 [.nvmrc](.nvmrc)의 판을 씁니다(`nvm use`). `package.json`의 `engi
 **개발용 관리 화면**은 로그인 없이 내 컴퓨터의 파일만 고칩니다.
 1. `npm run dev`를 켜고 Chrome이나 Edge로 http://localhost:4321/admin-dev/ 를 엽니다. Safari·Firefox는 폴더에 쓰는 기능이 없어 안 됩니다.
 2. **로컬 저장소로 작업**을 누르고 이 저장소의 맨 위 폴더(`.git`이 있는 곳)를 고른 뒤 쓰기를 허용합니다.
-3. 저장하면 작업 폴더의 파일이 바로 바뀝니다. `git status`로 확인하고, 시험용 글은 커밋하기 전에 지웁니다.
+3. 저장하면 작업 폴더의 파일이 바로 바뀝니다. 여기서 **새로 만든 글은 파일 이름 끝에 `-dev`가 붙어** git에 올라가지 않습니다. 이미 있던 글을 고쳤다면 `git status`로 확인하고 커밋하기 전에 되돌립니다.
 
 - 실제 관리 화면과 같은 [public/admin/config.yml](public/admin/config.yml)을 쓰고 저장소 연결 부분만 바꿔 내려 줍니다([scripts/dev-admin.mjs](scripts/dev-admin.mjs)). GitHub에는 접속하지 못하게 막혀 있어 커밋·푸시는 하지 않습니다.
 - 개발 서버에서만 열리고 배포본에는 들어가지 않습니다.
 - 개발 서버의 `/admin/`(실제 관리 화면)에서는 로그인하지 않습니다. 로그인하면 실제 저장소 `master`에 저장되어 바로 배포됩니다.
+
+**시험용 내용 파일(`-dev`)**: `src/content/` 안의 파일 이름 끝(확장자 바로 앞)이 `-dev`이면(예: `openings/test-intern-closed-dev.md`, `publications/10.3390-xxx-dev.yml`) `.gitignore`(`src/content/**/*-dev.*`)로 git에 올라가지 않습니다. `npm run dev`, `npm run build`, 개발용 관리 화면에서는 보이고, `npm run verify`(푸시 전 점검 포함)는 `HIDE_DEV_CONTENT=1`로 이 파일들을 빼고 점검하므로 결과가 GitHub과 같습니다. 규칙은 [src/lib/dev-content.mjs](src/lib/dev-content.mjs) 한 곳에 있습니다. 사진 같은 올린 파일(`src/assets/images/`)에는 이 규칙이 없으니 시험으로 올린 사진은 직접 지웁니다.
 
 ### 3-3. 검사와 테스트
 
@@ -234,6 +238,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 | `openings.test.mjs` | 모집 공고와 마감 판정 |
 | `seo.test.mjs` | 검색·공유 정보 |
 | `dev-admin.test.mjs` | 개발용 관리 화면이 GitHub에 닿지 않고 배포본에 안 들어가는지 |
+| `dev-content.test.mjs` | 시험용 내용 파일(`-dev`)이 git·verify에서 빠지고 내 컴퓨터 빌드에는 보이는지 |
 | `check-links.test.mjs` | 외부 링크 검사 (가짜 응답) |
 | `workflow.test.mjs` | 워크플로 조건 (master만 배포, 권한, 캐시, Actions 고정, Node 판) |
 | `git-hook.test.mjs` | 푸시 전 점검 |

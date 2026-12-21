@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { keepContent } from '../src/lib/dev-content.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,7 +60,7 @@ export function readContent(dir) {
   const full = path.join(ROOT, 'src/content', dir);
   return fs
     .readdirSync(full)
-    .filter((f) => /\.(ya?ml|md)$/.test(f))
+    .filter((f) => /\.(ya?ml|md)$/.test(f) && keepContent(f))
     .map((f) => {
       const raw = fs.readFileSync(path.join(full, f), 'utf8');
       if (!f.endsWith('.md')) return { file: `${dir}/${f}`, data: parse(raw) ?? {}, body: '' };
@@ -77,8 +78,9 @@ const ASTRO = path.join(ROOT, 'node_modules/astro/bin/astro.mjs');
  * - 인자가 없으면 실제 내용 그대로 빌드합니다.
  * - files를 주면 프로젝트를 임시 폴더에 복사한 뒤 그 파일들을 더하거나(내용) 지우고(null) 빌드합니다.
  *   실제 src/content는 건드리지 않으므로, 시험용 글을 마음껏 넣어 볼 수 있습니다.
+ * - env로 빌드에만 쓸 환경값을 더 넘길 수 있습니다(예: { HIDE_DEV_CONTENT: '1' }).
  */
-export function buildSite(files) {
+export function buildSite(files, env = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'baporlab-build-'));
   let cwd = ROOT;
   let dist = path.join(root, 'dist');
@@ -87,7 +89,8 @@ export function buildSite(files) {
     dist = path.join(cwd, 'dist');
     fs.mkdirSync(cwd);
     for (const name of ['src', 'public', 'scripts', 'astro.config.mjs', 'tsconfig.json', 'package.json']) {
-      fs.cpSync(path.join(ROOT, name), path.join(cwd, name), { recursive: true });
+      // 시험용 내용(-dev)은 npm run verify 때 복사하지 않습니다(src/lib/dev-content.mjs).
+      fs.cpSync(path.join(ROOT, name), path.join(cwd, name), { recursive: true, filter: (src) => !src.includes(`${path.sep}content${path.sep}`) || keepContent(src) });
     }
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(cwd, 'node_modules'), 'dir');
     // 빌드 캐시를 따로 둡니다. 같이 쓰면 동시에 도는 다른 빌드와 내용 목록이 섞입니다.
@@ -107,7 +110,7 @@ export function buildSite(files) {
       }
     }
   }
-  const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dist], { cwd, encoding: 'utf8', env: cleanEnv({ ASTRO_TELEMETRY_DISABLED: '1' }) });
+  const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dist], { cwd, encoding: 'utf8', env: cleanEnv({ ASTRO_TELEMETRY_DISABLED: '1', ...env }) });
   if (r.status !== 0) {
     removeSite(root);
     throw new Error(`사이트 빌드 실패:\n${r.stdout}\n${r.stderr}`);

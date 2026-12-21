@@ -1,3 +1,6 @@
+# 시험용 내용: 이름 끝이 -dev인 내용 파일은 올리지 않습니다 (src/lib/dev-content.mjs, README 3-2)
+src/content/**/*-dev.*
+
 # build output
 dist/
 .astro/

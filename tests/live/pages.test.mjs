@@ -9,6 +9,7 @@ import { marked } from 'marked';
 import sharp from 'sharp';
 import { schemas } from '../../src/content.schemas.ts';
 import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, sortMembers, sortResearch, uniqueByDoi } from '../../src/lib/rules.mjs';
+import { keepContent } from '../../src/lib/dev-content.mjs';
 import { ROOT, buildSite, pageFile, readContent, removeSite, squash, tags, textOf } from '../helpers.mjs';
 
 const PAGES = ['/', '/team/', '/research/', '/publications/', '/news/', '/vacancies/'];
@@ -50,7 +51,7 @@ const srcsetWidths = (img) => (img.srcset ?? '').split(',').map((s) => Number(s.
 // 담당자가 내용에 직접 적은 주소(뉴스의 관련 링크, 본문 속 링크 등)는 여기서 따지지 않습니다.
 const contentText = ['publications', 'news', 'members', 'research', 'settings', 'openings']
   .filter((dir) => fs.existsSync(path.join(ROOT, 'src/content', dir)))
-  .flatMap((dir) => fs.readdirSync(path.join(ROOT, 'src/content', dir)).map((f) => fs.readFileSync(path.join(ROOT, 'src/content', dir, f), 'utf8')))
+  .flatMap((dir) => fs.readdirSync(path.join(ROOT, 'src/content', dir)).filter(keepContent).map((f) => fs.readFileSync(path.join(ROOT, 'src/content', dir, f), 'utf8')))
   .join('\n');
 const fromContent = (url) => contentText.includes(url);
 
