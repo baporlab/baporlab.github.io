@@ -181,10 +181,10 @@ test('관리 화면 프로그램: 정해진 버전을 불러오고, 원본과 �
   assert.equal(s.crossorigin, 'anonymous', 'integrity를 확인하려면 crossorigin="anonymous"가 있어야 합니다');
 });
 
-test('관리 화면: 논문 DOI 채우기·뉴스 요약 버튼 스크립트를 CMS 다음에 불러온다', () => {
+test('관리 화면: 논문 저장 때 DOI로 빈 칸을 채우는 스크립트를 CMS 다음에 불러온다', () => {
   const scripts = tags(fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8'), 'script');
-  assert.deepEqual(scripts.slice(1), [{ type: 'module', src: './doi-autofill.js' }, { type: 'module', src: './news-summary.js' }], 'CMS가 먼저 실행되어야 등록할 수 있습니다');
-  for (const name of ['doi-autofill.js', 'news-summary.js']) assert.ok(fs.existsSync(path.join(ROOT, 'public/admin', name)), name);
+  assert.deepEqual(scripts.slice(1), [{ type: 'module', src: './doi-autofill.js' }], 'CMS가 먼저 실행되어야 등록할 수 있습니다');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/admin/doi-autofill.js')));
   assert.equal(collection('publications').identifier_field, 'doi');
 });
 

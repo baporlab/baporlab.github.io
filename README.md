@@ -65,12 +65,6 @@
 3. 필요하면 **관련 링크**(보도자료 등, 제목을 누르면 열림)와 **내용**을 넣습니다.
 4. **저장**을 누릅니다.
 
-기사 링크가 있으면 제목과 내용을 AI가 대신 써 줍니다.
-1. **관련 링크**에 기사 주소를 넣고, 그 아래 **링크로 제목·내용 채우기**를 누릅니다.
-2. 10초쯤 뒤 비어 있던 **제목**과 **내용**이 채워집니다. 이미 글을 쓴 칸은 바꾸지 않고, 만든 글을 버튼 아래에 보여 줍니다.
-3. AI가 틀리게 쓸 수 있습니다. 이름, 상 이름, 날짜가 기사와 맞는지 꼭 읽고 고친 뒤 저장합니다. 날짜와 분류는 직접 고릅니다.
-- 로그인이 필요한 기사나 PDF 파일은 읽지 못합니다. 그때는 직접 씁니다.
-
 ### 1-4. 구성원
 
 - **새 구성원:** **구성원** 메뉴에서 **새로 만들기**를 누르고 이름, 구분, 직책, 사진을 넣은 뒤 **저장**합니다.
@@ -125,7 +119,6 @@
   2. [Cloudflare 배포 버튼](https://deploy.workers.cloudflare.com/?url=https://github.com/sveltia/sveltia-cms-additions/tree/main/templates/cloudflare)으로 서비스를 올리고 `ADMIN_SECRET` 칸에 1번 값을 넣습니다. 설정용 저장소가 배포한 사람의 GitHub 계정에 복사됩니다.
   3. Cloudflare 대시보드 → **Workers & Pages** → 해당 서비스 → **Domains**에서 **Production URL**을 켜고, 그 주소를 [public/admin/config.yml](public/admin/config.yml)의 `base_url`에 넣습니다.
   4. 관리 화면에서 **Use Admin Secret**을 고르고 비밀키를 넣어 설정 마법사를 엽니다. 첫 관리자 계정을 만들고, GitHub App을 만들어 **Only select repositories → baporlab.github.io 하나만** 골라 설치합니다.
-- **뉴스 요약 서버 설치:** 1-3의 **링크로 제목·내용 채우기**가 쓰는 서버입니다. 로그인 서비스와 **같은 Cloudflare 계정**에 올려야 관리 화면이 주소를 찾습니다. Claude API 키는 이 서버에만 넣고 관리 화면이나 저장소에는 넣지 않습니다. 명령은 3-5 "뉴스 링크 요약"에 있습니다. API 사용료는 키를 낸 계정에 나오므로, Claude 콘솔에서 월 사용 한도를 걸어 둡니다.
 
 ### 2-2. 계정 관리
 
@@ -177,7 +170,6 @@ src/lib/seo.mjs              검색·공유 정보 (설명 문구, sitemap·robo
 src/content.schemas.ts       내용 파일의 틀
 public/admin/                관리 화면 (config.yml에 입력 칸 정의)
   doi-autofill.js            논문 입력 돕기 (DOI 미리 찾기·빈 칸 채우기, 저장 때 채우기, 저장 뒤 알림)
-  news-summary.js            뉴스 입력 돕기 ([링크로 제목·내용 채우기] 버튼)
   crossref.js                Crossref 응답 → 논문 칸 규칙 (관리 화면과 fill-doi가 함께 씀)
 workers/news-summary/        뉴스 링크 요약 서버 (Cloudflare Worker, 따로 배포. 3-5)
 scripts/fill-doi.mjs         배포 때 DOI로 빈 칸 채우기
@@ -237,7 +229,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 | `check-content.test.mjs` | 빌드 전 검사가 무엇을 막고 무엇을 경고만 하는지 |
 | `fill-doi.test.mjs`, `fill-doi-crossref.test.mjs` | 배포 때 DOI 자동 입력 (가짜 Crossref 서버) |
 | `crossref.test.mjs` | 관리 화면 논문 입력 돕기 (가짜 응답) |
-| `news-summary.test.mjs` | 뉴스 링크 요약 서버와 관리 화면 버튼 (가짜 GitHub·기사·Claude) |
+| `news-summary.test.mjs` | 뉴스 링크 요약 서버 (가짜 GitHub·기사·Claude) |
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 |
 | `openings.test.mjs` | 모집 공고와 마감 판정 |
 | `seo.test.mjs` | 검색·공유 정보 |
@@ -272,8 +264,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 - **논문 정보 자동 입력:** 두 번 채웁니다. 관리 화면에서는 [public/admin/doi-autofill.js](public/admin/doi-autofill.js)가 DOI 입력을 멈추면 Crossref에서 미리 찾아 빈 칸을 채우고, 저장 직전(`preSave`)에도 빈 칸만 채웁니다(실패해도 저장). 거기서 못 채운 칸은 배포 때 `scripts/fill-doi.mjs`가 채웁니다. 응답을 칸으로 바꾸는 규칙은 `public/admin/crossref.js` 하나를 둘이 함께 씁니다.
   - CMS에는 다른 칸을 채우는 공개 방법이 없어, 입력 칸(`section[data-key-path="…"]`)에 값과 입력 이벤트를 보냅니다. CMS를 올려 칸 모양이 바뀌면 미리 채우기만 멈추고 저장 때 채우기는 그대로 됩니다. 커스텀 위젯은 같은 DOI 막기(`unique`)가 빠지고 등록이 깨지면 관리 화면 전체가 멈춰 쓰지 않았습니다.
   - 같은 DOI는 관리 화면이 글자가 똑같을 때 막고, 주소 형태나 대소문자만 다른 중복은 빌드 검사가 경고하며 사이트에는 하나만 보입니다(`uniqueByDoi`).
-- **뉴스 링크 요약:** 관리 화면의 버튼([public/admin/news-summary.js](public/admin/news-summary.js))이 요약 서버([workers/news-summary/](workers/news-summary/))에 기사 주소와 로그인 토큰을 보냅니다. 서버는 허용한 출처인지, 토큰이 이 저장소에 쓸 수 있는지 GitHub에 묻고, 기사를 가져와 본문만 뽑아 Claude(`claude-haiku-5-5`)로 제목·내용을 만듭니다. 버튼은 빈 칸(또는 앞서 버튼이 넣고 고치지 않은 칸)만 채우고 저장은 하지 않습니다.
-  - 서버 주소는 따로 적지 않고 `config.yml`의 `base_url`(로그인 서비스)에서 만듭니다: `https://sveltia-cms-additions.<계정>.workers.dev` → `https://baporlab-news-summary.<계정>.workers.dev`. 그래서 두 서버는 같은 Cloudflare 계정에 둡니다.
+- **뉴스 링크 요약 (지금은 쓰지 않음):** 관리 화면의 [링크로 제목·내용 채우기] 버튼은 2026-12-21에 뺐고, 요약 서버 코드([workers/news-summary/](workers/news-summary/))만 남아 있습니다. 서버는 기사 주소와 관리 화면의 로그인 토큰을 받아 허용한 출처인지, 토큰이 이 저장소에 쓸 수 있는지 GitHub에 묻고, 기사를 가져와 본문만 뽑아 Claude(`claude-haiku-5-5`)로 제목·내용을 만듭니다.
   - 배포(이 폴더의 파일만 올라가고 사이트 배포와 따로 돕니다):
 
     ```bash
@@ -301,7 +292,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
   # 출력 앞에 sha384- 를 붙여 integrity에 넣습니다.
   ```
 
-  올린 뒤 개발용 관리 화면에서 확인합니다: DOI를 넣으면 "찾았습니다"와 빈 칸 채우기, 저장 때 채우기와 "저장했습니다" 알림, 이미 있는 DOI를 주소째 넣으면 저장이 막히는지, 구성원·연구 이미지 순서 끌기와 저장, 사진 올리기. 실제 관리 화면에서는 뉴스의 **링크로 제목·내용 채우기**가 제목과 내용을 채우는지도 봅니다(개발용 화면에서는 요약 서버에 닿지 않음).
+  올린 뒤 개발용 관리 화면에서 확인합니다: DOI를 넣으면 "찾았습니다"와 빈 칸 채우기, 저장 때 채우기와 "저장했습니다" 알림, 이미 있는 DOI를 주소째 넣으면 저장이 막히는지, 구성원·연구 이미지 순서 끌기와 저장, 사진 올리기.
 - **뉴스 요약 서버 의존성:** `workers/news-summary/package.json`의 `@anthropic-ai/sdk`·`wrangler`는 Dependabot 대상이 아닙니다. 가끔 판을 올리고 `npm install` 뒤 다시 배포합니다.
 - **Node 판:** [.nvmrc](.nvmrc)(개발·배포 공통)와 `package.json`의 `engines`를 함께 바꿉니다. `engines` 최소판은 설치되는 모든 의존성의 Node 요구를 만족해야 합니다(`tests/workflow.test.mjs`가 검사).
 - **의존성:** 새 판은 Dependabot이 매주 PR로 알립니다. `package.json`의 `overrides`는 보안 수정판을 강제로 쓰려고 둔 것으로, 상위 패키지가 고쳐진 판을 직접 쓰게 되면 지웁니다(`npm audit`, `tests/deps.test.mjs`).

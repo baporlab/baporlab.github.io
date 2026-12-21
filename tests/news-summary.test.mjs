@@ -1,6 +1,5 @@
-// 기능: 뉴스 "관련 링크"로 제목·내용 채우기
-// - 요약 서버(workers/news-summary/src/summary.js): 출처·로그인 확인, 기사 읽기, Claude 요청·결과 확인
-// - 관리 화면 버튼(public/admin/news-summary.js): 서버 주소 찾기, 토큰 읽기, 채울 칸 고르기
+// 기능: 뉴스 링크 요약 서버 (workers/news-summary/src/summary.js, 지금은 관리 화면 버튼을 빼서 쓰지 않음)
+// - 출처·로그인 확인, 기사 읽기, Claude 요청·결과 확인
 // Claude와 GitHub, 기사 사이트는 부르지 않고 가짜 응답으로 시험합니다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,16 +23,6 @@ import {
   plainText,
   readClaudeResult,
 } from '../workers/news-summary/src/summary.js';
-import {
-  NETWORK_ERROR,
-  SUMMARY_WORKER,
-  baseUrlFromConfig,
-  planSummaryFill,
-  readToken,
-  requestSummary,
-  resultText,
-  summaryUrlFromBaseUrl,
-} from '../public/admin/news-summary.js';
 
 const REPO = 'baporlab/baporlab.github.io';
 const ORIGIN = 'https://baporlab.github.io';
@@ -250,10 +239,10 @@ test('요약 서버: 요청 하나를 끝까지 처리한다(허용 출처·로�
   assert.equal((await broken.json()).message, ERRORS.ai_failed[1]);
 });
 
-test('요약 서버 설정: 이름·허용 출처·저장소가 관리 화면과 맞고, API 키는 설정 파일에 없다', () => {
+test('요약 서버 설정: 이름·허용 출처·저장소가 맞고, API 키는 설정 파일에 없다', () => {
   const text = fs.readFileSync(path.join(ROOT, 'workers/news-summary/wrangler.jsonc'), 'utf8');
   const conf = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ''));
-  assert.equal(conf.name, SUMMARY_WORKER);
+  assert.equal(conf.name, 'baporlab-news-summary');
   assert.equal(conf.vars.REPO, REPO);
   assert.ok(parseOrigins(conf.vars.ALLOWED_ORIGINS).has(ORIGIN));
   assert.doesNotMatch(text, /sk-ant-|ANTHROPIC_API_KEY"\s*:/);
@@ -264,62 +253,10 @@ test('요약 서버 설정: 이름·허용 출처·저장소가 관리 화면과
   assert.ok(fs.existsSync(path.join(ROOT, 'workers/news-summary/package-lock.json')));
 });
 
-// ───────── 관리 화면 버튼 ─────────
+// ───────── 관리 화면 ─────────
 
-test('관리 화면 버튼: 요약 서버 주소는 로그인 서버(base_url)와 같은 계정 주소로 만든다', () => {
-  const yaml = fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8');
-  const base = baseUrlFromConfig(yaml);
-  assert.match(base, /^https:\/\/[\w-]+\.[\w-]+\.workers\.dev$/);
-  const account = new URL(base).hostname.split('.')[1];
-  assert.equal(summaryUrlFromBaseUrl(base), `https://baporlab-news-summary.${account}.workers.dev/v1/summary`);
-  assert.equal(summaryUrlFromBaseUrl('https://sveltia-cms-additions.newperson.workers.dev'), 'https://baporlab-news-summary.newperson.workers.dev/v1/summary');
-  for (const bad of ['', 'http://a.b.workers.dev', 'https://auth.example.com', 'not a url', undefined]) assert.equal(summaryUrlFromBaseUrl(bad), '', String(bad));
-  assert.equal(baseUrlFromConfig('backend:\n  name: github\n  # base_url: https://old.x.workers.dev\n  base_url: "https://n.y.workers.dev" # 주석\n'), 'https://n.y.workers.dev');
-  assert.equal(baseUrlFromConfig('backend:\n  name: github\n'), '');
-});
-
-test('관리 화면 버튼: 로그인 정보에서 토큰만 꺼낸다(없거나 깨져도 빈 글자)', () => {
-  const store = (v) => ({ getItem: () => v });
-  assert.equal(readToken(store(JSON.stringify({ backendName: 'github', token: 'ghs_x', refreshToken: 'r' }))), 'ghs_x');
-  assert.equal(readToken(store(null)), '');
-  assert.equal(readToken(store('{깨짐')), '');
-  assert.equal(readToken(store(JSON.stringify({ backendName: 'github' }))), '');
-});
-
-test('관리 화면 버튼: 서버 응답을 성공·오류 글로 바꾼다', async () => {
-  /** @type {any[]} */
-  const seen = [];
-  const post = (res) => async (url, init) => { seen.push([url, init]); if (res instanceof Error) throw res; return res; };
-  const ok = await requestSummary('https://a.com/1', 'tok', 'https://s.workers.dev/v1/summary', { fetch: post(jsonRes({ title: 't', summary: 's', source: {} })) });
-  assert.deepEqual(ok, { ok: true, title: 't', summary: 's' });
-  assert.equal(seen[0][0], 'https://s.workers.dev/v1/summary');
-  assert.equal(seen[0][1].headers.Authorization, 'Bearer tok');
-  assert.deepEqual(JSON.parse(seen[0][1].body), { url: 'https://a.com/1' });
-  const forbidden = await requestSummary('u', 't', 'e', { fetch: post(jsonRes({ error: 'no_access', message: ERRORS.no_access[1] }, 403)) });
-  assert.deepEqual(forbidden, { ok: false, message: ERRORS.no_access[1] });
-  assert.deepEqual(await requestSummary('u', 't', 'e', { fetch: post(new Error('offline')) }), { ok: false, message: NETWORK_ERROR });
-  assert.deepEqual(await requestSummary('u', 't', 'e', { fetch: post(new Response('<html>', { status: 500 })) }), { ok: false, message: NETWORK_ERROR });
-});
-
-test('관리 화면 버튼: 빈 칸과 앞서 넣은 그대로인 칸만 채우고, 직접 쓴 글은 남긴다', () => {
-  const made = { title: '새 제목', summary: '새 내용' };
-  assert.deepEqual(planSummaryFill(made, { title: '', body: '' }, {}), { fill: { title: '새 제목', body: '새 내용' }, kept: [] });
-  assert.deepEqual(planSummaryFill(made, { title: '내 제목', body: '' }, {}), { fill: { body: '새 내용' }, kept: ['title'] });
-  assert.deepEqual(planSummaryFill(made, { title: '옛 AI 제목', body: '옛 AI 내용' }, { title: '옛 AI 제목', body: '옛 AI 내용' }), { fill: { title: '새 제목', body: '새 내용' }, kept: [] });
-  assert.deepEqual(planSummaryFill(made, { title: '옛 AI 제목 (고침)', body: '새 내용' }, { title: '옛 AI 제목', body: '' }), { fill: {}, kept: ['title'] });
-  assert.match(resultText(made, ['title', 'body'], [], []), /^제목과 내용을 채웠습니다\. .*고친 뒤 저장/);
-  const kept = resultText(made, ['body'], ['title'], []);
-  assert.match(kept, /내용을 채웠습니다/);
-  assert.match(kept, /제목 칸에는 이미 글이 있어 바꾸지 않았습니다/);
-  assert.match(kept, /\n제목: 새 제목/);
-  assert.doesNotMatch(kept, /\n내용:/);
-});
-
-test('관리 화면: 뉴스 요약 버튼 스크립트를 DOI 스크립트 다음에 불러오고, 뉴스에 관련 링크·제목·내용 칸이 있다', () => {
+test('관리 화면: 뉴스 요약 버튼은 뺐다(요약 서버를 쓰지 않음)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public/admin/index.html'), 'utf8');
-  assert.ok(html.indexOf('./doi-autofill.js') < html.indexOf('./news-summary.js'));
-  const yaml = fs.readFileSync(path.join(ROOT, 'public/admin/config.yml'), 'utf8');
-  const news = yaml.slice(yaml.indexOf('  - name: news'), yaml.indexOf('  - name: publications'));
-  for (const field of ['link', 'title', 'body']) assert.match(news, new RegExp(`- name: ${field}\\n`), field);
-  assert.match(news, /name: body\n(?:.*\n)*?\s+widget: markdown/);
+  assert.doesNotMatch(html, /news-summary\.js/);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'public/admin/news-summary.js')));
 });
