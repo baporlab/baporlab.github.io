@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { marked } from 'marked';
 import sharp from 'sharp';
 import { schemas } from '../../src/content.schemas.ts';
-import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, sortMembers, sortResearch, uniqueByDoi } from '../../src/lib/rules.mjs';
+import { CATEGORY_LABEL, HOME_NEWS_COUNT, MEMBER_GROUPS, OPTIMIZABLE_IMAGE, doiUrl, imageFile, isScheduled, parsePublishAt, sortMembers, sortResearch, uniqueByDoi } from '../../src/lib/rules.mjs';
 import { keepContent } from '../../src/lib/dev-content.mjs';
 import { ROOT, buildSite, pageFile, readContent, removeSite, squash, tags, textOf } from '../helpers.mjs';
 
@@ -220,17 +220,19 @@ test('연구: 글자가 읽히도록 큰 파일(1200px 이상, 원본이 작으�
   if (research.some((x) => optimizable(x.image))) assert.ok(checked > 0, '연구 이미지와 만들어진 파일을 짝짓지 못했습니다');
 });
 
-test('모집: 맨 위 안내 글, 문의 이메일, 공개한 공고가 모두 나온다', () => {
+test('모집: 맨 위 안내 글, 문의 이메일, 공개한 공고가 모두 나오고 게시 시작 전(예약) 공고는 없다', () => {
   const html = site.page('/vacancies/');
   const text = textOf(html);
   if (settings.site.vacancies) assert.ok(text.includes(plain(settings.site.vacancies)), 'Join us 맨 위 안내 글이 없습니다');
   if (settings.site.email) assert.ok(tags(html, 'a').some((a) => a.href === `mailto:${settings.site.email}`));
   const dir = path.join(ROOT, 'src/content/openings');
   const openings = fs.existsSync(dir) ? readContent('openings').map((e) => schemas.openings.parse(e.data)) : [];
-  const shown = openings.filter((o) => o.published);
+  // 사이트는 빌드한 순간 기준이므로, 그 뒤에 시작일이 된 공고는 셀 수 없어 시험 시각과 빌드 시각이 거의 같다고 봅니다.
+  const scheduled = (o) => isScheduled(parsePublishAt(o.publish_at), new Date());
+  const shown = openings.filter((o) => o.published && !scheduled(o));
   assert.equal([...html.matchAll(/<li class="opening"/g)].length, shown.length);
   for (const o of shown) assert.ok(text.includes(squash(o.title)), `공고가 없습니다: ${o.title}`);
-  for (const o of openings.filter((x) => !x.published && !shown.some((s) => squash(s.title) === squash(x.title)))) assert.ok(!text.includes(squash(o.title)), `숨긴 공고가 보입니다: ${o.title}`);
+  for (const o of openings.filter((x) => (!x.published || scheduled(x)) && !shown.some((s) => squash(s.title) === squash(x.title)))) assert.ok(!text.includes(squash(o.title)), `숨긴 공고가 보입니다: ${o.title}`);
 });
 
 test('링크: 사이트 안으로 가는 링크가 모두 실제 페이지로 이어진다', () => {
