@@ -147,6 +147,8 @@ eslint.config.mjs          코드 검사(ESLint) 설정
 
 **이미지:** 원본은 `src/assets/images/`에 두고 지우거나 줄이지 않습니다. 내용 파일에는 `/images/team/kim.jpg`처럼 적고(관리 화면이 이렇게 저장), 빌드할 때 화면 크기에 맞는 WebP 파일을 만들어 씁니다([src/components/Photo.astro](src/components/Photo.astro), [src/lib/images.ts](src/lib/images.ts)). 새 사진을 올리면 다음 빌드에서 저절로 처리됩니다. 페이지에 이미지를 넣을 때는 `<img>` 대신 `<Photo>`를 씁니다.
 
+**의존성 덮어쓰기:** `package.json`의 `overrides`로 css-what을 8.1.0 이상으로 올려 둡니다(Astro → svgo가 쓰는 취약한 7.0.0 대신). Astro가 고쳐진 판을 직접 쓰게 되면 지워도 됩니다. 확인: `npm audit`, [tests/deps.test.mjs](tests/deps.test.mjs).
+
 **Node.js 버전:** 개발과 배포 모두 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. `package.json`의 `engines`도 24 이상이고, [.npmrc](.npmrc)의 `engine-strict` 때문에 다른 버전에서는 `npm install`·`npm ci`가 멈춥니다.
 
 **로컬 실행**
@@ -238,6 +240,7 @@ npm run test:live                             # 지금 실제 내용으로 확�
 | `openings.test.mjs` | 모집 공고: 모집 중·마감·상시·비공개·공고 없음, 마감 판정 |
 | `dev-admin.test.mjs` | 개발용 관리 화면: GitHub에 닿지 않는지, 배포본에 안 들어가는지 |
 | `check-links.test.mjs` | 외부 링크 검사: 주소 뽑기, 공개 안 한 글 빼기, DOI는 넘겨주기만 확인, 경고·끊김 판정, 다시 묻기 (가짜 응답) |
+| `deps.test.mjs` | 의존성 덮어쓰기: 보안 수정판(css-what 8.1 이상)이 깔리고 svgo가 그대로 동작하는지 |
 | `seo.test.mjs` | 검색·공유 정보: sitemap, robots.txt, 페이지별 제목·설명, 공유 미리보기, 구조화 데이터, 언어 표시 |
 | `live/pages.test.mjs` | 실제 내용으로 만든 페이지: 내용 파일에 적은 것이 나오는지, 링크·이미지가 깨지지 않았는지 |
 | `live/content.test.mjs` | 실제 내용이 틀과 빌드 전 검사를 통과하는지 |
