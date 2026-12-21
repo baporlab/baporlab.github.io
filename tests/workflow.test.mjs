@@ -116,6 +116,14 @@ test('빌드: 사진 변환 결과(node_modules/.astro/assets)를 npm ci 뒤, �
   assert.ok(index('npm ci') < index('사진 변환 결과 캐시') && index('사진 변환 결과 캐시') < index('콘텐츠 검사'), 'npm ci → 캐시 → 빌드 순서여야 합니다');
 });
 
+test('보안: 모든 워크플로의 Actions는 커밋 SHA(40자리)로 고정하고 뒤에 판 주석을 단다', () => {
+  for (const f of fs.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^\s*(-\s+)?uses:/.test(l));
+    assert.ok(lines.length > 0, `${f}: uses가 없습니다`);
+    for (const l of lines) assert.match(l, /uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${f}: ${l.trim()}`);
+  }
+});
+
 test('Node 버전: 워크플로는 .nvmrc를 읽고, .nvmrc와 package.json engines의 주 버전이 같다', () => {
   assert.equal(step('setup-node').with['node-version-file'], '.nvmrc');
   assert.equal(fillStep('setup-node').with['node-version-file'], '.nvmrc');

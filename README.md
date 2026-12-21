@@ -262,4 +262,6 @@ npm run test:live                             # 지금 실제 내용으로 확�
 
 2~4번에서 실패하면 배포되지 않고 기존 사이트가 유지됩니다.
 
+**Actions 판 고정:** 워크플로의 `uses:`는 태그(`@v5`) 대신 커밋 SHA로 적고 뒤에 판을 주석으로 답니다(`tests/workflow.test.mjs`가 검사). 태그가 다른 코드로 옮겨져도 저장소에 쓰기 권한이 있는 작업에서 모르는 코드가 돌지 않게 하려는 것입니다. 판을 올릴 때는 `git ls-remote --tags https://github.com/actions/checkout.git`처럼 새 태그의 SHA를 찾아 SHA와 주석을 함께 바꿉니다.
+
 **외부 링크 검사:** 매주 월요일 09시(한국 시간)에 Actions의 **Check external links**([.github/workflows/links.yml](.github/workflows/links.yml))가 내용에 적힌 외부 링크와 논문 DOI를 확인합니다. 끊긴 링크가 있으면 실행이 실패로 표시되고, 실행 화면의 Summary에 주소와 파일이 나옵니다. 403·429는 사이트가 자동 접속을 막은 경우가 많아 경고만 합니다. 직접 실행: `npm run check-links`. 사이트 배포와는 관계없습니다. 저장소에 60일 동안 활동이 없으면 GitHub가 정기 실행을 멈추므로, 그때는 Actions 화면에서 다시 켭니다.
