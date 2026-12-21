@@ -164,6 +164,8 @@ h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-bottom: .5rem; border-bo
 .opening-detail-title { margin: 6px 0 18px; }
 .opening-closed-badge { font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: var(--bg-soft); color: var(--muted); font-weight: 600; border: 1px solid var(--line); }
 .opening-detail .opening-apply { margin-top: 24px; }
+/* 상세 본문은 다른 글(.prose 760px)과 달리 헤더·목록 카드와 같은 폭으로 써서 좌우 끝선을 맞춥니다. */
+.opening-detail .prose { max-width: none; }
 .opening-body { font-size: .95rem; }
 .opening-body > :first-child { margin-top: 0; }
 .opening-body ul { list-style: disc; }
