@@ -164,6 +164,26 @@ test('모집 공고: 달력에 없는 마감일(2월 31일 등)은 막고, 있�
   }
 });
 
+test('모집 공고: 게시 시작일은 비우거나 날짜·시각(시간대 있어도 됨)이면 통과하고, 모양이 틀리면 막는다', () => {
+  for (const v of ["''", '2027-01-05T09:00+09:00', '2027-01-05T09:00', "'2027-01-05 09:00'", '2027-01-05']) {
+    const r = check(opening(`title: 공고\npublish_at: ${v}`));
+    assert.equal(r.code, 0, `${v}: ${r.err}`);
+    assert.doesNotMatch(r.err, /게시 시작일/, v);
+  }
+  for (const v of ['다음 주', '2027-02-30T09:00', '2027-01-05T25:00']) {
+    const r = check(opening(`title: 공고\npublish_at: '${v}'`));
+    assert.notEqual(r.code, 0, v);
+    assert.match(r.err, /게시 시작일이 날짜·시각이 아니거나/, v);
+  }
+});
+
+test('모집 공고: 게시 시작일이 마감일보다 늦으면 경고한다(게시되자마자 마감으로 나옴)', () => {
+  const r = check(opening('title: 공고\ndeadline: 2027-01-31\npublish_at: 2027-02-01T09:00+09:00'));
+  assert.equal(r.code, 0);
+  assert.match(r.err, /게시 시작일\(2027-02-01\)이 마감일\(2027-01-31\)보다 늦어서/);
+  assert.doesNotMatch(check(opening('title: 공고\ndeadline: 2027-01-31\npublish_at: 2027-01-31T23:00+09:00')).err, /보다 늦어서/, '마감일 당일 게시는 괜찮음');
+});
+
 test('모집 공고: 관리 화면에 없는 칸은 경고만 한다', () => {
   const config = 'collections:\n  - name: openings\n    folder: src/content/openings\n    fields: [{ name: title }, { name: deadline }, { name: body }]\n';
   const r = check({ 'public/admin/config.yml': config, ...opening('title: 공고\ndeadine: 2027-01-31') });

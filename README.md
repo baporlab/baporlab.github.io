@@ -80,8 +80,10 @@
 - **올리기:** **모집 공고** 메뉴에서 **새로 만들기**를 누르고 제목을 적은 뒤 **저장**합니다. 나머지 칸은 필요한 것만 채웁니다.
   - **모집 분야:** 박사후연구원, 대학원생, 연구원, 인턴, 기타 중에서 고릅니다.
   - **마감일:** 비워 두면 "상시 모집"으로 나옵니다. 마감일 다음 날부터는 저절로 "마감된 공고"로 내려가므로 따로 손대지 않아도 됩니다.
+  - **게시 시작일 (예약 게시):** 정한 날짜·시각(한국 시간)부터 공고가 나오게 하려면 넣습니다. 그 전에는 사이트 어디에도 나오지 않고, 시각이 지나면 1시간 안팎에 저절로 Join us에 나옵니다(GitHub 사정으로 조금 더 늦을 수 있음). 비워 두면 저장하고 몇 분 뒤 바로 나옵니다. 관리 화면 목록에서 예약한 공고는 제목 뒤에 "· 게시 시작 2027.01.05 09:00"처럼 보입니다.
+  - **게시일:** 목록과 공고 페이지에 나오는 게시일은 게시 시작일, 없으면 공고를 처음 만든 날입니다.
   - **지원 방법·연락처:** 따로 칸이 없습니다. 내용에 직접 적습니다(예: "이력서를 abc@example.com 으로 보내 주세요").
-  - **목록 요약:** Join us 목록에는 공고마다 분야·마감일·제목과 2~3줄 요약만 카드로 나오고, 카드를 누르면 내용 전체가 있는 공고 페이지가 열립니다. 요약 칸을 비워 두면 내용의 첫 문단을 잘라 씁니다.
+  - **목록 요약:** Join us 목록에는 공고마다 분야·게시일·마감일·제목과 2~3줄 요약만 카드로 나오고, 카드를 누르면 내용 전체가 있는 공고 페이지가 열립니다. 요약 칸을 비워 두면 내용의 첫 문단을 잘라 씁니다.
   - **내용:** 제목은 따로 크게 나오므로 내용 맨 앞에 제목을 다시 적지 않아도 됩니다(적어도 한 번만 나옵니다).
 - **고치기:** 목록에서 공고를 눌러 고친 뒤 **저장**합니다. 마감을 늦추려면 마감일만 바꿉니다.
 - **내리기:** 공고를 열어 **홈페이지에 공개**를 끄고 저장합니다. 글은 남아 있어 나중에 다시 켤 수 있습니다. 아예 지우려면 공고를 열고 **삭제**를 누릅니다.
@@ -144,6 +146,7 @@
 - 관리 화면 **Administration**에 로그인 서비스의 새 버전 알림이 뜨면 업데이트합니다. 배포한 사람 계정의 설정용 저장소에 업데이트 요청(Dependabot PR)이 오면 병합합니다.
 - 관리 화면 **Administration → GitHub** 항목의 경고가 없는지 봅니다(기본 브랜치 강제 덮어쓰기·삭제 막기 규칙 등).
 - 매주 링크 검사(**Check external links**) 결과를 반영 기록 화면에서 보고, 실패면 1-7처럼 작성자에게 알립니다. 저장소에 60일 동안 변경이 없으면 GitHub가 정기 검사를 멈추므로, 그때는 반영 기록 화면에서 다시 켭니다.
+- **공고 예약 게시도 같은 이유로 멈출 수 있습니다.** 매시간 도는 예약 실행(**Build & deploy site**의 schedule)도 저장소에 60일 동안 커밋이 없으면 GitHub이 멈춥니다(관리 화면에서 글을 저장하면 커밋이므로 평소에는 멈추지 않음). 멈추면 GitHub 저장소 **Actions → Build & deploy site**에 노란 알림과 **Enable workflow** 단추가 나오니 눌러서 다시 켭니다. 켜기 전에 게시 시작일이 지난 공고가 있으면 같은 화면의 **Run workflow**로 한 번 배포하면 바로 나옵니다.
 
 ---
 
@@ -177,6 +180,7 @@ workers/news-summary/        뉴스 링크 요약 서버 (Cloudflare Worker, 따
 scripts/fill-doi.mjs         배포 때 DOI로 빈 칸 채우기
 scripts/check-content.mjs    빌드 전 입력 검사 (오류는 배포를 막고, 나머지는 경고)
 scripts/check-links.mjs      외부 링크·DOI 확인 (매주)
+scripts/scheduled-openings.mjs  공고 예약 게시: 다시 빌드할 때인지 판단 (매시간)
 scripts/dev-admin.mjs        개발용 관리 화면 (/admin-dev/, 개발 서버에서만)
 tests/                       테스트 (3-3)
 .github/workflows/           deploy.yml (배포), links.yml (링크 검사)
@@ -236,6 +240,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 | `news-summary.test.mjs` | 뉴스 링크 요약 서버 (가짜 GitHub·기사·Claude) |
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 |
 | `openings.test.mjs` | 모집 공고와 마감 판정 |
+| `scheduled-openings.test.mjs` | 공고 예약 게시: 게시 시작일 전 공고가 빌드 결과에 없는지, 예약 실행이 다시 빌드할 때를 맞게 고르는지, 게시일 |
 | `seo.test.mjs` | 검색·공유 정보 |
 | `dev-admin.test.mjs` | 개발용 관리 화면이 GitHub에 닿지 않고 배포본에 안 들어가는지 |
 | `dev-content.test.mjs` | 시험용 내용 파일(`-dev`)이 git·verify에서 빠지고 내 컴퓨터 빌드에는 보이는지 |
@@ -260,6 +265,8 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 
 2~4번에서 실패하면 배포하지 않고 기존 사이트를 그대로 둡니다.
 
+- **예약 게시(매시간):** 같은 워크플로가 매시간 17분(cron `17 * * * *`, UTC·한국 시간 모두 매시 17분, 몰리는 정각을 피함)에도 돕니다. 먼저 `due` 작업이 설치 없이 [scripts/scheduled-openings.mjs](scripts/scheduled-openings.mjs)를 돌려, 게시 시작일이 지난 공고 중 실제 사이트 `sitemap.xml`에 아직 없는 것이 있을 때만 `build=true`를 내고 위 1~6번을 돌립니다(sitemap을 못 읽어도 빌드). 할 일이 없으면 1분 안에 끝나고 배포하지 않습니다. 공개 저장소라 Actions 시간은 들지 않습니다. 하루 한 번이면 최대 하루를 기다려야 해서, 늦어도 1시간 남짓이면 보이도록 매시간으로 정했습니다. **저장소에 60일 동안 커밋이 없으면 GitHub이 예약 실행을 멈춥니다**(2-4). 로컬 확인: `node scripts/scheduled-openings.mjs`.
+
 - **외부 링크 검사:** [.github/workflows/links.yml](.github/workflows/links.yml)이 매주 월요일 아침(한국 시간)과 직접 실행할 때 내용에 적힌 외부 링크와 논문 DOI를 확인합니다. 끊긴 것이 있으면 실행이 실패로 표시되고 Summary에 주소와 파일이 나옵니다. 403·429는 경고만 합니다. 로컬: `npm run check-links`.
 - **Actions 고정:** 워크플로의 `uses:`는 태그 대신 커밋 SHA로 적고 뒤에 판을 주석으로 답니다(`tests/workflow.test.mjs`가 검사). 태그가 옮겨져도 쓰기 권한이 있는 작업에서 모르는 코드가 돌지 않게 하려는 것입니다.
 - **권한:** 빌드 작업은 읽기 권한만 갖고, 저장소에 쓰는 것은 `master`에서만 도는 DOI 자동 입력 작업뿐입니다.
@@ -282,6 +289,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 
     허용 출처와 저장소 이름은 `wrangler.jsonc`의 `vars`에 있습니다. 같은 IP에서 1분에 10번까지만 받고(`ratelimits`), 기록에는 오류만 남기고 요청 머리글(로그인 토큰)은 남기지 않습니다. 기록 보기: `npx wrangler tail`. 키 바꾸기: `secret put`을 다시 실행합니다.
 - **모집 공고 마감:** 사이트는 저장할 때만 새로 만들어지므로 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `rules.mjs`의 `isClosed`, `todayInKorea`.
+- **모집 공고 예약 게시:** 게시 시작일(`publish_at`, 관리 화면이 `2027-01-05T09:00+09:00`처럼 저장, 시간대가 없으면 한국 시간)이 빌드하는 순간보다 뒤인 공고는 `getOpenings`가 빼므로 목록·상세·sitemap 어디에도 생기지 않습니다. 시작일이 되면 위 3-4의 예약 실행이 다시 빌드합니다. 규칙은 `rules.mjs`의 `parsePublishAt`·`isScheduled`·`postedDate`(게시일: 게시 시작일, 없으면 파일 이름 앞 날짜), 입력 검사는 모양이 틀린 값을 막고 마감일보다 늦으면 경고합니다. 마감과 달리 방문자 화면의 스크립트로는 보이게 할 수 없습니다(빌드에 없는 공고이므로).
 - **모집 공고 카드와 상세 페이지:** 목록([src/components/OpeningItem.astro](src/components/OpeningItem.astro))은 카드에 분야·마감일·제목·요약만 보이고, 공개한 공고마다 상세 페이지 `/vacancies/<파일 이름>/`([src/pages/vacancies/[id].astro](src/pages/vacancies/[id].astro))를 만듭니다. 마감된 공고의 상세 페이지는 "마감된 공고"를 보이고, 빌드 뒤 마감일이 지나면 페이지의 스크립트가 같은 일을 합니다. 본문은 다른 글(`.prose` 760px)과 달리 헤더와 같은 폭으로 씁니다. 지원 방법·연락처 칸(`apply`)은 2026-12-21에 관리 화면에서 뺐고, 예전 파일에 값이 남아 있어도 틀은 받기만 하고 사이트에는 나오지 않습니다(입력 검사도 경고하지 않음). 본문 다듬기 규칙은 [src/lib/openings.mjs](src/lib/openings.mjs): 맨 앞 제목 줄이 공고 제목과 같으면 빼고(`stripTitleHeading`), 한글에 붙은 `**굵게**`를 `<strong>`으로 바꾸고(`fixCjkStrong`, 마크다운 규칙상 `**…)**에서`는 굵게로 읽히지 않음), 요약은 요약 칸 → 본문 첫 문단 순으로 160자까지(`openingSummary`).
 - **검색·공유 정보:** 문구와 규칙은 `src/lib/seo.mjs` 한 곳에 있고 모든 페이지의 머리(`src/layouts/Base.astro`)가 씁니다. sitemap은 `src/pages/`에서 저절로 만들어지고 404와 관리 화면은 빠집니다. 관리 화면은 robots.txt로 막지 않고 `noindex`로 뺍니다. 페이지 설명은 내용에서 읽어 만들므로 내용이 바뀌면 함께 바뀝니다. 공유 그림은 `src/assets/images/logo/lab-logo.jpg`. 새 페이지는 `<Base title="…" description="…">`으로 넘깁니다.
 - **이미지:** 원본은 `src/assets/images/`에 두고 줄이지 않습니다. 내용 파일에는 `/images/team/kim.jpg`처럼 적고(관리 화면이 이렇게 저장), 빌드할 때 크기별 WebP를 만듭니다([src/components/Photo.astro](src/components/Photo.astro), [src/lib/images.ts](src/lib/images.ts)). 페이지에는 `<img>` 대신 `<Photo>`를 씁니다.

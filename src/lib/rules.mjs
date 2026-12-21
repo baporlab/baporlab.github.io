@@ -168,6 +168,51 @@ export function isClosed(deadline, today) {
   return Boolean(deadline) && /** @type {string} */ (deadline) < today;
 }
 
+const PUBLISH_AT = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i;
+
+/**
+ * 공고의 게시 시작일(관리 화면 "게시 시작일") → 그 순간(Date).
+ * - 시간대가 적혀 있으면(+09:00, Z) 그대로, 없으면 한국 시간으로 봅니다. 날짜만 있으면 그날 0시(한국 시간)입니다.
+ * - 비어 있으면 undefined(바로 게시), 날짜 모양이 아니거나 달력에 없는 날·시각이면 null입니다.
+ * @param {unknown} value
+ * @returns {Date | null | undefined}
+ */
+export function parsePublishAt(value) {
+  if (value == null || value === '') return undefined;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const m = String(value).trim().match(PUBLISH_AT);
+  if (!m) return null;
+  const [, y, mo, d, h = '00', mi = '00', s = '00', tz] = m;
+  if (!(Number(mo) >= 1 && Number(mo) <= 12 && Number(d) >= 1 && Number(d) <= new Date(Date.UTC(Number(y), Number(mo), 0)).getUTCDate())) return null;
+  if (Number(h) > 23 || Number(mi) > 59 || Number(s) > 59) return null;
+  const zone = !tz ? '+09:00' : tz.toUpperCase() === 'Z' ? 'Z' : tz.includes(':') ? tz : `${tz.slice(0, 3)}:${tz.slice(3)}`;
+  const date = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}${zone}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * 아직 게시 시작 전인 공고인가(예약 게시). 이런 공고는 빌드 결과 어디에도 넣지 않습니다.
+ * @param {Date | null | undefined} publishAt parsePublishAt의 결과
+ * @param {Date} now
+ */
+export function isScheduled(publishAt, now) {
+  return publishAt instanceof Date && publishAt.getTime() > now.getTime();
+}
+
+/**
+ * 공고의 게시일(YYYY-MM-DD, 한국 날짜): 게시 시작일이 있으면 그 날, 없으면 파일 이름 앞의 날짜(관리 화면이 만든 날).
+ * 둘 다 없으면 undefined(게시일을 보이지 않음).
+ * @param {Date | null | undefined} publishAt
+ * @param {string} id 파일 이름(확장자 뺀 것)
+ */
+export function postedDate(publishAt, id) {
+  if (publishAt instanceof Date) return todayInKorea(publishAt);
+  const m = id.match(/^(\d{4})-(\d{2})-(\d{2})(?!\d)/);
+  if (!m) return undefined;
+  const day = `${m[1]}-${m[2]}-${m[3]}`;
+  return parsePublishAt(day) ? day : undefined;
+}
+
 // ───────── 이미지 ─────────
 
 /** 내용 파일에는 이미지를 "/images/team/kim.jpg"처럼 적습니다(관리 화면이 이렇게 저장합니다). */

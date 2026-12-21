@@ -43,9 +43,10 @@ collections:
     create: true
     delete: true
     slug: "{{year}}-{{month}}-{{day}}-{{uuid_short}}"
-    summary: "{{title}}"
+    # 목록에서 예약 게시를 알아보도록 게시 시작일을 제목 뒤에 붙입니다(비어 있으면 제목만).
+    summary: "{{title}}{{publish_at | ternary(' · 게시 시작 ', '')}}{{publish_at | date('YYYY.MM.DD HH:mm')}}"
     sortable_fields:
-      fields: [deadline, title]
+      fields: [deadline, publish_at, title]
       default:
         field: deadline
         direction: descending
@@ -77,6 +78,14 @@ collections:
         date_format: YYYY-MM-DD
         time_format: false
         hint: 비워 두면 "상시 모집"으로 나옵니다. 마감일 다음 날부터는 저절로 "마감된 공고"로 내려갑니다.
+      - name: publish_at
+        label: 게시 시작일 (선택)
+        widget: datetime
+        required: false
+        format: YYYY-MM-DDTHH:mmZ
+        date_format: YYYY-MM-DD
+        time_format: HH:mm
+        hint: 비워 두면 저장하자마자 게시됩니다. 날짜·시각(한국 시간)을 넣으면 그때까지는 사이트 어디에도 나오지 않고, 그 시각이 지나면 1시간 안팎에 저절로 Join us에 나옵니다.
       - name: body
         label: 내용 (선택)
         widget: markdown

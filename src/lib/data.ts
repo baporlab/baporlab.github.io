@@ -4,7 +4,7 @@ import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
 import { keepContent } from './dev-content.mjs';
 import { fixCjkStrong, openingSummary, stripTitleHeading } from './openings.mjs';
-import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, sortResearch, todayInKorea, uniqueByDoi } from './rules.mjs';
+import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, isScheduled, parsePublishAt, postedDate, sortMembers, sortResearch, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
 export const mdInline = (text?: string) => (text ? (marked.parseInline(text, { async: false }) as string) : '');
@@ -76,6 +76,8 @@ export type Opening = {
   position: string;
   /** YYYY-MM-DD. 없으면 상시 모집 */
   deadline?: string;
+  /** 게시일 YYYY-MM-DD(한국 날짜): 게시 시작일, 없으면 파일 이름 앞 날짜. 둘 다 없으면 없음 */
+  posted?: string;
   /** 목록 카드에 보일 짧은 요약(요약 칸, 없으면 본문 첫 문단) */
   summary: string;
   html: string;
@@ -84,8 +86,11 @@ export type Opening = {
 /**
  * 공개한 모집 공고를 모집 중 / 마감으로 나눠 돌려줍니다 (빌드하는 날의 한국 날짜 기준).
  * 빌드한 뒤에 마감일이 지난 공고는 페이지의 스크립트가 방문한 날 기준으로 다시 나눕니다(src/pages/vacancies.astro).
+ * 게시 시작일이 아직 안 된 공고(예약 게시)는 빼므로 목록·상세·sitemap 어디에도 나오지 않습니다.
+ * 시작일이 되면 GitHub Actions 예약 실행(.github/workflows/deploy.yml schedule)이 다시 빌드해 보이게 합니다.
  */
-export async function getOpenings(today = todayInKorea()) {
+export async function getOpenings(now = new Date()) {
+  const today = todayInKorea(now);
   const all: Opening[] = [];
   for (const [file, raw] of Object.entries(openingFiles)) {
     const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -94,14 +99,18 @@ export async function getOpenings(today = todayInKorea()) {
     if (!parsed.success) throw new Error(`${file}: 모집 공고 형식 오류 — ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
     const data = parsed.data;
     if (!data.published) continue;
+    const publishAt = parsePublishAt(data.publish_at);
+    if (isScheduled(publishAt, now)) continue;
+    const id = file.split('/').pop()!.replace(/\.md$/, '');
     // 본문 맨 앞에 제목을 다시 적었으면 빼서 제목이 두 번 나오지 않게 합니다.
     const body = stripTitleHeading(m?.[2] ?? '', data.title);
     all.push({
-      id: file.split('/').pop()!.replace(/\.md$/, ''),
+      id,
       title: data.title,
       position: OPENING_POSITIONS[data.position],
       // 적힌 날짜 글자를 그대로 씁니다(시간대가 붙은 값이어도 하루 밀리지 않게).
       deadline: /^\d{4}-\d{2}-\d{2}/.test(String(front.deadline)) ? String(front.deadline).slice(0, 10) : data.deadline?.toISOString().slice(0, 10),
+      posted: postedDate(publishAt, id),
       summary: openingSummary(data.summary, body),
       html: md(fixCjkStrong(body)),
     });

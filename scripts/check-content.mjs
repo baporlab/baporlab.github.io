@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { keepContent } from '../src/lib/dev-content.mjs';
-import { OPENING_POSITIONS, WEB_IMAGE, doiKey, imageFile, isDoi } from '../src/lib/rules.mjs';
+import { OPENING_POSITIONS, WEB_IMAGE, doiKey, imageFile, isDoi, parsePublishAt, todayInKorea } from '../src/lib/rules.mjs';
 import { addSummary, annotate, cell } from './report.mjs';
 
 const errors = [];
@@ -159,6 +159,12 @@ for (const { file, data } of load('src/content/news', /\.md$/)) {
 for (const { file, data } of load('src/content/openings', /\.md$/)) {
   if (!data.title) errors.push(`${file}: 공고 제목이 비어 있습니다.`);
   if (data.deadline && !isDate(data.deadline)) errors.push(`${file}: 마감일이 날짜가 아니거나 달력에 없는 날짜입니다 (${data.deadline}). ${DATE_HELP}`);
+  const publishAt = parsePublishAt(data.publish_at);
+  if (publishAt === null) {
+    errors.push(`${file}: 게시 시작일이 날짜·시각이 아니거나 달력에 없는 날짜입니다 (${data.publish_at}). 2027-01-05T09:00 처럼 적어 주세요(한국 시간).`);
+  } else if (publishAt && data.deadline && isDate(data.deadline) && todayInKorea(publishAt) > String(data.deadline instanceof Date ? data.deadline.toISOString() : data.deadline).slice(0, 10)) {
+    warnings.push(`${file}: 게시 시작일(${todayInKorea(publishAt)})이 마감일(${data.deadline})보다 늦어서, 게시되자마자 "마감된 공고"로 나옵니다.`);
+  }
   if (data.position && !(data.position in OPENING_POSITIONS)) {
     errors.push(`${file}: 모집 분야가 목록에 없습니다 (${data.position}). ${Object.keys(OPENING_POSITIONS).join(', ')} 중 하나여야 합니다.`);
   }

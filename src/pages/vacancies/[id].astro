@@ -20,6 +20,7 @@ const dots = (d: string) => d.replaceAll('-', '.');
   <article class="opening-detail" data-deadline={item.deadline}>
     <div class="news-meta">
       <span class="tag">{item.position}</span>
+      {item.posted && <span>게시일 <time datetime={item.posted}>{dots(item.posted)}</time></span>}
       {item.deadline ? <span>마감일 <time datetime={item.deadline}>{dots(item.deadline)}</time></span> : <span>상시 모집</span>}
       <span class="opening-closed-badge" data-closed-badge hidden={!closed}>마감된 공고</span>
     </div>

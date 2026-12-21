@@ -42,10 +42,29 @@ test('권한: 기본은 읽기만이고, 쓰기 권한은 master에서만 도는
   assert.equal(build.with?.['persist-credentials'], false, '빌드 작업은 저장소 접속 정보를 남기지 않습니다');
 });
 
+test('예약 게시: 매시간 예약 실행이 있고, 새로 게시할 공고가 있을 때만 빌드·배포한다', () => {
+  const crons = (wf.on.schedule ?? []).map((s) => s.cron);
+  assert.deepEqual(crons, ['17 * * * *'], '매시간(17분) 한 번');
+  const due = wf.jobs.due;
+  assert.equal(due.if, "github.event_name == 'schedule'");
+  assert.deepEqual(due.permissions, { contents: 'read' });
+  assert.equal(due.outputs.build, '${{ steps.check.outputs.build }}');
+  const check = due.steps.find((s) => s.id === 'check');
+  assert.equal(check.run, 'node scripts/scheduled-openings.mjs');
+  assert.ok(!due.steps.some((s) => /npm (ci|install)/.test(s.run ?? '')), '판단 작업은 설치 없이 빨리 끝나야 합니다');
+  const gate = "(github.event_name != 'schedule' || needs.due.outputs.build == 'true')";
+  for (const name of ['autofill', 'build']) {
+    assert.ok([wf.jobs[name].needs].flat().includes('due'), `${name}가 due를 기다리지 않습니다`);
+    assert.ok(wf.jobs[name].if.includes(gate), `${name}가 예약 실행 때 할 일이 없어도 돕니다`);
+    assert.match(wf.jobs[name].if, /!cancelled\(\)/, `${name}: due를 건너뛰는 푸시 때도 돌아야 합니다`);
+  }
+  assert.deepEqual([wf.jobs.deploy.needs].flat(), ['build'], '배포는 빌드가 될 때만');
+});
+
 test('권한: 저장소에 쓰는 작업이 있는 곳은 모두 master 전용이다', () => {
   for (const [name, job] of Object.entries(wf.jobs)) {
     const p = job.permissions ?? {};
-    if (Object.values(p).includes('write')) assert.equal(job.if, MASTER_ONLY, `${name} 작업은 쓰기 권한이 있는데 PR에서도 돕니다`);
+    if (Object.values(p).includes('write')) assert.ok(job.if?.includes(MASTER_ONLY), `${name} 작업은 쓰기 권한이 있는데 PR에서도 돕니다`);
   }
 });
 
@@ -56,7 +75,7 @@ test('시간 제한: 모든 작업에 시간 제한이 있다 (외부 서비스�
 });
 
 test('논문 정보 자동 입력: Crossref 조회와 봇 커밋은 master에서만 하고 PR에서는 하지 않는다', () => {
-  assert.equal(wf.jobs.autofill.if, MASTER_ONLY);
+  assert.ok(wf.jobs.autofill.if.includes(MASTER_ONLY));
   assert.ok(fillStep('DOI 정보 자동 입력'), 'autofill 작업에 DOI 자동 입력 단계가 없습니다');
   assert.ok(fillStep('자동 입력 결과 커밋'), 'autofill 작업에 커밋 단계가 없습니다');
   for (const name of ['DOI 정보 자동 입력', '자동 입력 결과 커밋', 'fill-doi']) {
@@ -65,7 +84,7 @@ test('논문 정보 자동 입력: Crossref 조회와 봇 커밋은 master에서
 });
 
 test('논문 정보 자동 입력: 빌드는 자동 입력이 끝난 커밋을 받고, 자동 입력이 실패하면 빌드하지 않는다', () => {
-  assert.deepEqual([wf.jobs.build.needs].flat(), ['autofill']);
+  assert.deepEqual([wf.jobs.build.needs].flat(), ['due', 'autofill']);
   // PR에서는 autofill이 건너뛰어지므로(skipped) 그때도 빌드해야 합니다.
   assert.match(wf.jobs.build.if, /needs\.autofill\.result == 'success'/);
   assert.match(wf.jobs.build.if, /needs\.autofill\.result == 'skipped'/);

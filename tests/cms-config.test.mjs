@@ -33,6 +33,17 @@ test('관리 화면: 모집 공고는 제목만 꼭 적으면 되고, 새 공고
   const mustType = fields.filter((f) => f.required !== false && f.default === undefined).map((f) => f.name);
   assert.deepEqual(mustType, ['title']);
   assert.equal(field('openings', 'published').default, true);
+  // 게시 시작일: 선택, 날짜·시각, 한국 시간이 붙어 저장됨(예: 2027-01-05T09:00+09:00). 시간대가 빠져도 사이트는 한국 시간으로 읽음
+  const at = field('openings', 'publish_at');
+  assert.equal(at.widget, 'datetime');
+  assert.equal(at.required, false);
+  assert.equal(at.format, 'YYYY-MM-DDTHH:mmZ');
+  assert.match(at.hint, /한국 시간/);
+  const c = collection('openings');
+  assert.ok(c.sortable_fields.fields.includes('publish_at'));
+  assert.match(c.summary, /publish_at \| date\(/, '목록에서 예약 공고를 알아보게 게시 시작일을 보임');
+  assert.ok(schemas.openings.safeParse({ title: 'x', publish_at: '2027-01-05T09:00+09:00' }).success);
+  assert.ok(!schemas.openings.safeParse({ title: 'x', publish_at: '다음 주' }).success);
   assert.equal(field('openings', 'deadline').required, false);
   for (const f of fields) assert.match(f.label, /[가-힣]/, `${f.name} 칸의 이름은 한국어로 적습니다`);
 });

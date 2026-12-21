@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  # 예약 게시: 매시간 17분(UTC, 한국 시간도 매시 17분)에 게시 시작일이 지난 공고가 사이트에 없는지 보고, 있을 때만 다시 빌드·배포합니다.
+  # 정각은 GitHub 예약 실행이 몰려 늦어지기 쉬워 피했습니다. 공개 저장소에서 60일 동안 저장소 활동이 없으면 GitHub이 예약 실행을 멈춥니다(README 2-4).
+  schedule:
+    - cron: '17 * * * *'
 
 # 남이 만든 Actions는 태그 대신 커밋 SHA로 고정합니다(태그가 옮겨져도 바뀐 코드가 돌지 않게). 뒤 주석이 그 SHA의 판입니다.
 # 판을 올릴 때: git ls-remote --tags https://github.com/<저장소>.git 에서 새 태그의 SHA를 찾아 SHA와 주석을 함께 바꿉니다.
@@ -17,10 +21,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 예약 실행 때만: 새로 게시할 공고가 있는지 봅니다(scripts/scheduled-openings.mjs). 없으면 아래 작업을 모두 건너뜁니다.
+  due:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: 게시 시작일이 지난 공고 확인
+        id: check
+        run: node scripts/scheduled-openings.mjs
+
   # 논문 정보 자동 입력은 저장소에 커밋해야 해서 쓰기 권한이 필요합니다.
   # 그래서 master에서만 도는 작업으로 따로 두고, 빌드 작업(PR에서도 돎)은 읽기 권한만 갖게 합니다.
   autofill:
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: due
+    # 푸시·직접 실행 때는 due를 건너뛰므로(skipped) 그대로 돕니다. 예약 실행 때는 새로 게시할 공고가 있을 때만 돕니다.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.due.outputs.build == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -57,9 +85,10 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: autofill
+    needs: [due, autofill]
     # PR과 다른 브랜치에서는 autofill을 건너뛰므로(skipped) 그때도 빌드합니다. autofill이 실패하면 빌드·배포하지 않습니다.
-    if: ${{ !cancelled() && (needs.autofill.result == 'success' || needs.autofill.result == 'skipped') }}
+    # 예약 실행 때는 새로 게시할 공고가 있을 때만 빌드합니다.
+    if: ${{ !cancelled() && (needs.autofill.result == 'success' || needs.autofill.result == 'skipped') && (github.event_name != 'schedule' || needs.due.outputs.build == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

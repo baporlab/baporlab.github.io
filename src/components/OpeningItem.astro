@@ -13,6 +13,7 @@ const dots = (d: string) => d.replaceAll('-', '.');
   <a class="opening-card" href={`/vacancies/${item.id}/`}>
     <div class="news-meta">
       <span class="tag">{item.position}</span>
+      {item.posted && <span>게시일 <time datetime={item.posted}>{dots(item.posted)}</time></span>}
       {item.deadline ? <span>마감일 <time datetime={item.deadline}>{dots(item.deadline)}</time></span> : <span>상시 모집</span>}
     </div>
     <h3 class="opening-title" lang={langOf(item.title)}>{item.title}</h3>

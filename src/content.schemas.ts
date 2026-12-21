@@ -2,7 +2,7 @@
 // 원칙: 관리 화면이 저장할 수 있는 내용은 이 틀을 반드시 통과해야 합니다.
 //       그래서 여기서 "필수"인 칸은 관리 화면에서도 필수여야 합니다(tests/cms-config.test.mjs가 검사).
 import { z } from 'astro/zod';
-import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_POSITION, MEMBER_GROUPS, OPENING_POSITIONS } from './lib/rules.mjs';
+import { CATEGORY_LABEL, DEFAULT_CATEGORY, DEFAULT_POSITION, MEMBER_GROUPS, OPENING_POSITIONS, parsePublishAt } from './lib/rules.mjs';
 
 // 값 목록은 src/lib/rules.mjs 한곳에서 가져옵니다.
 const categories = Object.keys(CATEGORY_LABEL) as [keyof typeof CATEGORY_LABEL, ...(keyof typeof CATEGORY_LABEL)[]];
@@ -43,6 +43,11 @@ export const shapes = {
     summary: z.string().optional(), // 목록 카드에 보일 짧은 요약. 비우면 본문 첫 문단을 잘라 씀
     position: z.enum(positions).default(DEFAULT_POSITION),
     deadline: z.coerce.date().optional(), // 비우면 상시 모집
+    // 게시 시작일(예약 게시). 비우면 바로 게시. 시간대가 없으면 한국 시간(src/lib/rules.mjs parsePublishAt)
+    publish_at: z
+      .union([z.string(), z.date()])
+      .nullish()
+      .refine((v) => parsePublishAt(v) !== null, '게시 시작일이 날짜·시각 모양이 아닙니다'),
     apply: z.string().optional(), // 예전 "지원 방법·연락처" 칸. 관리 화면에서 뺐고 사이트에 나오지 않음(예전 파일을 위해 받기만 함)
     published: z.boolean().optional().default(true),
   },
