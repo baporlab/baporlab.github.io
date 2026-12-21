@@ -13,7 +13,7 @@ const { open, closed } = await getOpenings();
   <section data-openings>
     <h2>모집 중인 공고</h2>
     <ul class="opening-list" data-open-list>
-      {open.map((item) => <OpeningItem item={item} email={site.email} />)}
+      {open.map((item) => <OpeningItem item={item} />)}
     </ul>
     <p class="opening-empty" data-open-empty hidden={open.length > 0}>
       지금 모집 중인 공고가 없습니다. 연구실에 관심이 있으시면 아래 연락처로 문의해 주세요.
@@ -22,7 +22,7 @@ const { open, closed } = await getOpenings();
     <details class="openings-closed" data-closed hidden={closed.length === 0}>
       <summary>마감된 공고 (<span data-closed-count>{closed.length}</span>)</summary>
       <ul class="opening-list" data-closed-list>
-        {closed.map((item) => <OpeningItem item={item} email={site.email} />)}
+        {closed.map((item) => <OpeningItem item={item} />)}
       </ul>
     </details>
   </section>

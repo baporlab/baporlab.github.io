@@ -40,6 +40,7 @@ export const shapes = {
   // 모집 공고 (src/content/openings/*.md, 내용은 파일 본문)
   openings: {
     title: z.string().min(1),
+    summary: z.string().optional(), // 목록 카드에 보일 짧은 요약. 비우면 본문 첫 문단을 잘라 씀
     position: z.enum(positions).default(DEFAULT_POSITION),
     deadline: z.coerce.date().optional(), // 비우면 상시 모집
     apply: z.string().optional(), // 비우면 사이트 대표 이메일로 안내

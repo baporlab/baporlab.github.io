@@ -295,7 +295,13 @@ const meta = (html, key) => tags(html, 'meta').find((m) => m.name === key || m.p
 test('검색·공유: sitemap에 메뉴의 모든 페이지가 있고, 페이지마다 다른 설명과 미리보기 정보가 있다', () => {
   const xml = fs.readFileSync(path.join(site.dist, 'sitemap.xml'), 'utf8');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual([...locs].sort(), [...PAGES].sort());
+  // 메뉴 페이지 + 공개한 공고마다 하나씩 있는 공고 상세 페이지(/vacancies/<id>/)
+  const isOpening = (/** @type {string} */ p) => /^\/vacancies\/[^/]+\/$/.test(p);
+  assert.deepEqual(locs.filter((p) => !isOpening(p)).sort(), [...PAGES].sort());
+  for (const p of locs.filter(isOpening)) {
+    assert.ok(pageFile(site.dist, p), `${p}: 공고 상세 페이지 파일이 없습니다`);
+    assert.ok(meta(site.page(p), 'description'), `${p}: 설명이 없습니다`);
+  }
   assert.match(fs.readFileSync(path.join(site.dist, 'robots.txt'), 'utf8'), /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);
   const descriptions = PAGES.map((url) => meta(site.page(url), 'description'));
   assert.equal(new Set(descriptions).size, PAGES.length, '페이지마다 설명이 달라야 합니다');

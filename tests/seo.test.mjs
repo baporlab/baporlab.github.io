@@ -183,7 +183,12 @@ function htmlPages(dist, dir = '') {
 test('sitemap: 검색에 나와야 하는 페이지가 모두 들어 있고, 관리 화면과 404는 없다', () => {
   const xml = fs.readFileSync(path.join(site.dist, 'sitemap.xml'), 'utf8');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, PAGES.map((p) => SITE + p));
+  // 공고 상세 페이지(/vacancies/<id>/)는 공개한 공고 수만큼 더 들어갑니다.
+  const openingPages = fs.existsSync(path.join(site.dist, 'vacancies'))
+    ? fs.readdirSync(path.join(site.dist, 'vacancies'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `${SITE}/vacancies/${e.name}/`)
+    : [];
+  assert.deepEqual(locs.filter((l) => !openingPages.includes(l)), PAGES.map((p) => SITE + p));
+  assert.deepEqual(locs.filter((l) => openingPages.includes(l)).sort(), openingPages.sort());
   assert.ok(!xml.includes('admin') && !xml.includes('404'));
   // 빌드된 HTML 가운데 noindex가 아닌 Astro 페이지 = sitemap. 페이지를 더하거나 빼면 sitemap도 함께 바뀌어야 합니다.
   const indexable = htmlPages(site.dist)

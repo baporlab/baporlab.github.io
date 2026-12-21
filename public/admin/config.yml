@@ -54,6 +54,11 @@ collections:
         label: 제목
         widget: string
         hint: "예: 2027년 전기 대학원생 모집"
+      - name: summary
+        label: 목록 요약 (선택)
+        widget: text
+        required: false
+        hint: Join us 목록의 공고 카드에 제목 아래 2~3줄로 보입니다. 비워 두면 내용의 첫 문단을 잘라 씁니다. 공고를 누르면 내용 전체가 나옵니다.
       - name: position
         label: 모집 분야
         widget: select

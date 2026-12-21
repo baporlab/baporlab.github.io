@@ -2,6 +2,7 @@ import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { schemas } from '../content.schemas.ts';
+import { fixCjkStrong, openingSummary, stripTitleHeading } from './openings.mjs';
 import { CATEGORY_LABEL, MEMBER_GROUPS, OPENING_POSITIONS, doiUrl, isClosed, sortMembers, sortResearch, todayInKorea, uniqueByDoi } from './rules.mjs';
 
 export const md = (text?: string) => (text ? (marked.parse(text, { async: false }) as string) : '');
@@ -72,6 +73,8 @@ export type Opening = {
   position: string;
   /** YYYY-MM-DD. 없으면 상시 모집 */
   deadline?: string;
+  /** 목록 카드에 보일 짧은 요약(요약 칸, 없으면 본문 첫 문단) */
+  summary: string;
   html: string;
   applyHtml: string;
 };
@@ -89,13 +92,16 @@ export async function getOpenings(today = todayInKorea()) {
     if (!parsed.success) throw new Error(`${file}: 모집 공고 형식 오류 — ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
     const data = parsed.data;
     if (!data.published) continue;
+    // 본문 맨 앞에 제목을 다시 적었으면 빼서 제목이 두 번 나오지 않게 합니다.
+    const body = stripTitleHeading(m?.[2] ?? '', data.title);
     all.push({
       id: file.split('/').pop()!.replace(/\.md$/, ''),
       title: data.title,
       position: OPENING_POSITIONS[data.position],
       // 적힌 날짜 글자를 그대로 씁니다(시간대가 붙은 값이어도 하루 밀리지 않게).
       deadline: /^\d{4}-\d{2}-\d{2}/.test(String(front.deadline)) ? String(front.deadline).slice(0, 10) : data.deadline?.toISOString().slice(0, 10),
-      html: md(m?.[2]),
+      summary: openingSummary(data.summary, body),
+      html: md(fixCjkStrong(body)),
       applyHtml: data.apply ? (marked.parse(data.apply, { async: false, breaks: true }) as string) : '',
     });
   }

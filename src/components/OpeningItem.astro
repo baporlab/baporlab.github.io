@@ -1,26 +1,22 @@
 ---
-// 모집 공고 하나. data-deadline은 페이지의 스크립트가 마감 여부를 다시 따질 때 읽습니다.
+// 모집 공고 목록의 카드 하나. 누르면 공고 상세 페이지(/vacancies/<id>/)로 갑니다.
+// data-deadline은 페이지의 스크립트가 마감 여부를 다시 따질 때 읽습니다.
 import type { Opening } from '../lib/data';
 import { langOf } from '../lib/seo.mjs';
 interface Props {
   item: Opening;
-  /** 지원 방법을 비운 공고에 보여 줄 사이트 대표 이메일 */
-  email?: string;
 }
-const { item, email } = Astro.props;
+const { item } = Astro.props;
 const dots = (d: string) => d.replaceAll('-', '.');
 ---
 <li class="opening" id={item.id} data-deadline={item.deadline}>
-  <div class="news-meta">
-    <span class="tag">{item.position}</span>
-    {item.deadline ? <span>마감일 <time datetime={item.deadline}>{dots(item.deadline)}</time></span> : <span>상시 모집</span>}
-  </div>
-  <h3 class="opening-title" lang={langOf(item.title)}>{item.title}</h3>
-  {item.html && <div class="prose opening-body" lang={langOf(item.html)} set:html={item.html} />}
-  {(item.applyHtml || email) && (
-    <div class="opening-apply">
-      <div class="opening-apply-label">지원 방법·문의</div>
-      {item.applyHtml ? <div set:html={item.applyHtml} /> : <p><a href={`mailto:${email}`}>{email}</a></p>}
+  <a class="opening-card" href={`/vacancies/${item.id}/`}>
+    <div class="news-meta">
+      <span class="tag">{item.position}</span>
+      {item.deadline ? <span>마감일 <time datetime={item.deadline}>{dots(item.deadline)}</time></span> : <span>상시 모집</span>}
     </div>
-  )}
+    <h3 class="opening-title" lang={langOf(item.title)}>{item.title}</h3>
+    {item.summary && <p class="opening-summary" lang={langOf(item.summary)}>{item.summary}</p>}
+    <span class="opening-more" aria-hidden="true">공고 보기 →</span>
+  </a>
 </li>

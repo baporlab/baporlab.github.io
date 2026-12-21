@@ -1,0 +1,47 @@
+---
+// 모집 공고 상세 페이지(/vacancies/<id>/). Join us 목록의 카드를 누르면 옵니다.
+// 마감된 공고도 주소가 남아 있게 공개한 공고는 모두 만듭니다.
+import Base from '../../layouts/Base.astro';
+import { getOpenings, getSettings } from '../../lib/data';
+import { isClosed, todayInKorea } from '../../lib/rules.mjs';
+import { langOf } from '../../lib/seo.mjs';
+
+export async function getStaticPaths() {
+  const { open, closed } = await getOpenings();
+  return [...open, ...closed].map((item) => ({ params: { id: item.id }, props: { item } }));
+}
+
+const { item } = Astro.props;
+const { site } = await getSettings();
+const closed = isClosed(item.deadline, todayInKorea());
+const dots = (d: string) => d.replaceAll('-', '.');
+---
+<Base title={item.title} description={item.summary || item.title}>
+  <p class="opening-back"><a href="/vacancies/">← 모집 공고 목록</a></p>
+  <article class="opening-detail" data-deadline={item.deadline}>
+    <div class="news-meta">
+      <span class="tag">{item.position}</span>
+      {item.deadline ? <span>마감일 <time datetime={item.deadline}>{dots(item.deadline)}</time></span> : <span>상시 모집</span>}
+      <span class="opening-closed-badge" data-closed-badge hidden={!closed}>마감된 공고</span>
+    </div>
+    <h1 class="opening-detail-title" lang={langOf(item.title)}>{item.title}</h1>
+    {item.html && <div class="prose opening-body" lang={langOf(item.html)} set:html={item.html} />}
+    {(item.applyHtml || site.email) && (
+      <div class="opening-apply" data-apply hidden={closed}>
+        <div class="opening-apply-label">지원 방법·문의</div>
+        {item.applyHtml ? <div set:html={item.applyHtml} /> : <p><a href={`mailto:${site.email}`}>{site.email}</a></p>}
+      </div>
+    )}
+  </article>
+</Base>
+
+<script>
+  // 사이트는 저장할 때만 새로 만들어지므로, 그 뒤 마감일이 지나면 방문한 날(한국 시간) 기준으로 "마감된 공고"를 보이고 지원 안내를 숨깁니다.
+  import { isClosed, todayInKorea } from '../../lib/rules.mjs';
+
+  for (const el of document.querySelectorAll<HTMLElement>('.opening-detail')) {
+    if (!isClosed(el.dataset.deadline, todayInKorea())) continue;
+    el.querySelector('[data-closed-badge]')?.removeAttribute('hidden');
+    el.querySelector('[data-apply]')?.setAttribute('hidden', '');
+  }
+</script>
