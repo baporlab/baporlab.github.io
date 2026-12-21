@@ -106,10 +106,11 @@ test('테스트: 코드 테스트는 배포를 막고, 실제 내용에 기대�
   assert.match(pkg.scripts['test:live'], /"tests\/live\/\*\.test\.mjs"/);
 });
 
-test('Node 버전: 워크플로는 .nvmrc를 읽고, .nvmrc는 package.json의 최소 버전 이상이다', () => {
+test('Node 버전: 워크플로는 .nvmrc를 읽고, .nvmrc와 package.json engines의 주 버전이 같다', () => {
   assert.equal(step('setup-node').with['node-version-file'], '.nvmrc');
   assert.equal(fillStep('setup-node').with['node-version-file'], '.nvmrc');
   const nvmrc = Number(fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8').trim().split('.')[0]);
   const min = Number(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).engines.node.match(/\d+/)[0]);
-  assert.ok(nvmrc >= min, `.nvmrc(${nvmrc})가 engines 최소 버전(${min})보다 낮습니다`);
+  assert.equal(nvmrc, min, `.nvmrc(${nvmrc})와 engines 최소 버전(${min})이 다릅니다`);
+  assert.match(fs.readFileSync(path.join(ROOT, '.npmrc'), 'utf8'), /^engine-strict=true$/m, '.npmrc에 engine-strict=true가 없습니다');
 });

@@ -141,11 +141,12 @@ tests/                     기능별 테스트 (아래 "테스트")
 .githooks/pre-push         푸시 전 자동 점검
 eslint.config.mjs          코드 검사(ESLint) 설정
 .nvmrc                     개발·배포에 쓰는 Node.js 버전
+.npmrc                     다른 Node 버전으로 설치하면 멈추게 하는 설정
 ```
 
 **이미지:** 원본은 `src/assets/images/`에 두고 지우거나 줄이지 않습니다. 내용 파일에는 `/images/team/kim.jpg`처럼 적고(관리 화면이 이렇게 저장), 빌드할 때 화면 크기에 맞는 WebP 파일을 만들어 씁니다([src/components/Photo.astro](src/components/Photo.astro), [src/lib/images.ts](src/lib/images.ts)). 새 사진을 올리면 다음 빌드에서 저절로 처리됩니다. 페이지에 이미지를 넣을 때는 `<img>` 대신 `<Photo>`를 씁니다.
 
-**Node.js 버전:** 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. 최소 버전은 22.23.4입니다(`package.json`의 `engines`).
+**Node.js 버전:** 개발과 배포 모두 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. `package.json`의 `engines`도 24 이상이고, [.npmrc](.npmrc)의 `engine-strict` 때문에 다른 버전에서는 `npm install`·`npm ci`가 멈춥니다.
 
 **로컬 실행**
 
