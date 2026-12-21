@@ -110,7 +110,7 @@ test('목록 카드: 요약 칸을 적었으면 그 글을, 본문 맨 앞의 �
   assert.doesNotMatch(item(page, 'ZZ 곧 마감 공고'), /opening-summary/, '요약할 글이 없으면 요약 줄을 두지 않음');
 });
 
-test('상세 페이지: 분야·마감일·제목·본문 전체·지원 방법이 나온다', () => {
+test('상세 페이지: 분야·마감일·제목·본문 전체가 나오고, 예전 "지원 방법" 칸은 값이 있어도 나오지 않는다', () => {
   const html = site.page('/vacancies/a-open/');
   const text = textOf(html);
   assert.match(html, /<h1 class="opening-detail-title"[^>]*>ZZ 모집 중 공고<\/h1>/);
@@ -118,8 +118,8 @@ test('상세 페이지: 분야·마감일·제목·본문 전체·지원 방법�
   assert.match(html, /마감일 <time datetime="2099-12-31">2099\.12\.31<\/time>/);
   assert.match(html, /본문의 <strong>굵은 글씨<\/strong>/);
   assert.match(html, /<li>항목 하나<\/li>/);
-  assert.ok(text.includes('이력서를 zz-apply@example.com 으로'));
-  assert.ok(text.includes('둘째 줄'));
+  assert.ok(!text.includes('zz-apply@example.com') && !text.includes('둘째 줄'), '지원 방법 칸은 쓰지 않음(연락처는 본문에 씀)');
+  assert.doesNotMatch(html, /opening-apply|지원 방법·문의/);
   assert.match(html, /<a href="\/vacancies\/">← 모집 공고 목록<\/a>/);
   assert.match(html, /<span class="opening-closed-badge" data-closed-badge hidden>/, '모집 중이면 마감 표시를 숨김');
   assert.match(html, /<title>ZZ 모집 중 공고/);
@@ -138,7 +138,6 @@ test('상세 페이지: 본문 맨 앞에 제목을 다시 적어도 제목은 �
 test('상세 페이지: 마감된 공고도 주소가 남고 "마감된 공고"로 표시하며 지원 안내는 숨긴다. 비공개 공고는 만들지 않는다', () => {
   const html = site.page('/vacancies/f-closed-new/');
   assert.match(html, /<span class="opening-closed-badge" data-closed-badge>마감된 공고<\/span>/);
-  assert.match(html, /<div class="opening-apply" data-apply hidden>/);
   assert.ok(!fs.existsSync(path.join(site.dist, 'vacancies/g-hidden/index.html')));
   assert.match(item(site.page('/vacancies/'), 'ZZ 최근 마감 공고'), /href="\/vacancies\/f-closed-new\/"/);
 });
@@ -153,15 +152,14 @@ test('마감일: 시간대가 붙은 날짜를 적어도 적힌 날짜 그대로
   assert.match(item(site.page('/vacancies/'), 'ZZ 곧 마감 공고'), /data-deadline="2098-01-01"/);
 });
 
-test('상시: 마감일을 비운 공고는 "상시 모집"으로 나오고, 지원 방법을 비우면 사이트 대표 이메일을 안내한다', () => {
+test('상시: 마감일을 비운 공고는 "상시 모집"으로 나오고, 상세에 따로 대표 이메일 안내를 붙이지 않는다', () => {
   const card = item(site.page('/vacancies/'), 'ZZ 상시 공고');
   assert.ok(textOf(card).includes('상시 모집'));
   assert.doesNotMatch(card, /data-deadline=/);
   const html = site.page('/vacancies/d-always/');
   assert.ok(textOf(html).includes('상시 모집'));
-  const mail = tags(html, 'a').map((a) => a.href).find((h) => h.startsWith('mailto:'));
-  assert.ok(mail, '대표 이메일 링크가 없습니다');
-  assert.ok(tags(site.page('/'), 'a').some((a) => a.href === mail), '사이트 아래쪽 연락처와 같은 이메일이어야 합니다');
+  const article = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+  assert.ok(!tags(article, 'a').some((a) => a.href.startsWith('mailto:')), '공고 본문 칸에 대표 이메일을 붙이지 않음');
 });
 
 test('마감: 마감일이 지난 공고는 접어 둔 "마감된 공고"에 최근 마감 순으로 나온다', () => {

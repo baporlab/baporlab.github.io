@@ -79,7 +79,6 @@ export type Opening = {
   /** 목록 카드에 보일 짧은 요약(요약 칸, 없으면 본문 첫 문단) */
   summary: string;
   html: string;
-  applyHtml: string;
 };
 
 /**
@@ -105,7 +104,6 @@ export async function getOpenings(today = todayInKorea()) {
       deadline: /^\d{4}-\d{2}-\d{2}/.test(String(front.deadline)) ? String(front.deadline).slice(0, 10) : data.deadline?.toISOString().slice(0, 10),
       summary: openingSummary(data.summary, body),
       html: md(fixCjkStrong(body)),
-      applyHtml: data.apply ? (marked.parse(data.apply, { async: false, breaks: true }) as string) : '',
     });
   }
   const byTitle = (a: Opening, b: Opening) => a.title.localeCompare(b.title, 'ko');

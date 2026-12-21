@@ -84,12 +84,7 @@ collections:
         minimal: true
         buttons: [bold, italic, link, bulleted-list, numbered-list]
         editor_components: []
-        hint: 모집 인원, 자격, 하는 일 등을 적습니다.
-      - name: apply
-        label: 지원 방법·연락처 (선택)
-        widget: text
-        required: false
-        hint: "예: 이력서를 abc@example.com 으로 보내 주세요. — 비워 두면 연구실 대표 이메일로 문의하라고 나옵니다."
+        hint: 모집 인원, 자격, 하는 일, 지원 방법과 연락처 등을 적습니다.
       - name: published
         label: 홈페이지에 공개
         widget: boolean

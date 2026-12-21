@@ -2,7 +2,7 @@
 // 모집 공고 상세 페이지(/vacancies/<id>/). Join us 목록의 카드를 누르면 옵니다.
 // 마감된 공고도 주소가 남아 있게 공개한 공고는 모두 만듭니다.
 import Base from '../../layouts/Base.astro';
-import { getOpenings, getSettings } from '../../lib/data';
+import { getOpenings } from '../../lib/data';
 import { isClosed, todayInKorea } from '../../lib/rules.mjs';
 import { langOf } from '../../lib/seo.mjs';
 
@@ -12,7 +12,6 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props;
-const { site } = await getSettings();
 const closed = isClosed(item.deadline, todayInKorea());
 const dots = (d: string) => d.replaceAll('-', '.');
 ---
@@ -26,22 +25,15 @@ const dots = (d: string) => d.replaceAll('-', '.');
     </div>
     <h1 class="opening-detail-title" lang={langOf(item.title)}>{item.title}</h1>
     {item.html && <div class="prose opening-body" lang={langOf(item.html)} set:html={item.html} />}
-    {(item.applyHtml || site.email) && (
-      <div class="opening-apply" data-apply hidden={closed}>
-        <div class="opening-apply-label">지원 방법·문의</div>
-        {item.applyHtml ? <div set:html={item.applyHtml} /> : <p><a href={`mailto:${site.email}`}>{site.email}</a></p>}
-      </div>
-    )}
   </article>
 </Base>
 
 <script>
-  // 사이트는 저장할 때만 새로 만들어지므로, 그 뒤 마감일이 지나면 방문한 날(한국 시간) 기준으로 "마감된 공고"를 보이고 지원 안내를 숨깁니다.
+  // 사이트는 저장할 때만 새로 만들어지므로, 그 뒤 마감일이 지나면 방문한 날(한국 시간) 기준으로 "마감된 공고"를 보입니다.
   import { isClosed, todayInKorea } from '../../lib/rules.mjs';
 
   for (const el of document.querySelectorAll<HTMLElement>('.opening-detail')) {
     if (!isClosed(el.dataset.deadline, todayInKorea())) continue;
     el.querySelector('[data-closed-badge]')?.removeAttribute('hidden');
-    el.querySelector('[data-apply]')?.setAttribute('hidden', '');
   }
 </script>

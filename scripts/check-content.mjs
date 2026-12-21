@@ -25,8 +25,8 @@ if (fs.existsSync(CMS_CONFIG)) {
     for (const f of c.files ?? []) cmsFields[f.file] = (f.fields ?? []).map((x) => x.name);
   }
 }
-/** 관리 화면에서 뺐지만 예전 파일에 남아 있을 수 있는 칸 (사이트는 쓰지 않음). 구성원·연구 이미지의 옛 "표시 순서" 숫자 */
-const RETIRED_FIELDS = { 'src/content/members': ['order'], 'src/content/research': ['order'] };
+/** 관리 화면에서 뺐지만 예전 파일에 남아 있을 수 있는 칸 (사이트는 쓰지 않음). 구성원·연구 이미지의 옛 "표시 순서" 숫자, 공고의 옛 "지원 방법·연락처" */
+const RETIRED_FIELDS = { 'src/content/members': ['order'], 'src/content/research': ['order'], 'src/content/openings': ['apply'] };
 
 function warnUnknownFields(file, data) {
   const known = cmsFields[file] ?? cmsFields[path.dirname(file)];

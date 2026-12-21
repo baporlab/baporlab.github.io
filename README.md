@@ -80,7 +80,7 @@
 - **올리기:** **모집 공고** 메뉴에서 **새로 만들기**를 누르고 제목을 적은 뒤 **저장**합니다. 나머지 칸은 필요한 것만 채웁니다.
   - **모집 분야:** 박사후연구원, 대학원생, 연구원, 인턴, 기타 중에서 고릅니다.
   - **마감일:** 비워 두면 "상시 모집"으로 나옵니다. 마감일 다음 날부터는 저절로 "마감된 공고"로 내려가므로 따로 손대지 않아도 됩니다.
-  - **지원 방법·연락처:** 비워 두면 연구실 대표 이메일로 문의하라고 나옵니다.
+  - **지원 방법·연락처:** 따로 칸이 없습니다. 내용에 직접 적습니다(예: "이력서를 abc@example.com 으로 보내 주세요").
   - **목록 요약:** Join us 목록에는 공고마다 분야·마감일·제목과 2~3줄 요약만 카드로 나오고, 카드를 누르면 내용 전체가 있는 공고 페이지가 열립니다. 요약 칸을 비워 두면 내용의 첫 문단을 잘라 씁니다.
   - **내용:** 제목은 따로 크게 나오므로 내용 맨 앞에 제목을 다시 적지 않아도 됩니다(적어도 한 번만 나옵니다).
 - **고치기:** 목록에서 공고를 눌러 고친 뒤 **저장**합니다. 마감을 늦추려면 마감일만 바꿉니다.
@@ -282,7 +282,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 
     허용 출처와 저장소 이름은 `wrangler.jsonc`의 `vars`에 있습니다. 같은 IP에서 1분에 10번까지만 받고(`ratelimits`), 기록에는 오류만 남기고 요청 머리글(로그인 토큰)은 남기지 않습니다. 기록 보기: `npx wrangler tail`. 키 바꾸기: `secret put`을 다시 실행합니다.
 - **모집 공고 마감:** 사이트는 저장할 때만 새로 만들어지므로 두 번 나눕니다. 빌드할 때 그날(한국 시간) 기준으로 나누고, 방문자가 페이지를 열 때 [src/pages/vacancies.astro](src/pages/vacancies.astro)의 스크립트가 지난 공고를 "마감된 공고"로 내립니다. 규칙은 `rules.mjs`의 `isClosed`, `todayInKorea`.
-- **모집 공고 카드와 상세 페이지:** 목록([src/components/OpeningItem.astro](src/components/OpeningItem.astro))은 카드에 분야·마감일·제목·요약만 보이고, 공개한 공고마다 상세 페이지 `/vacancies/<파일 이름>/`([src/pages/vacancies/[id].astro](src/pages/vacancies/[id].astro))를 만듭니다. 마감된 공고의 상세 페이지는 "마감된 공고"를 보이고 지원 안내를 숨기며, 빌드 뒤 마감일이 지나면 페이지의 스크립트가 같은 일을 합니다. 본문 다듬기 규칙은 [src/lib/openings.mjs](src/lib/openings.mjs): 맨 앞 제목 줄이 공고 제목과 같으면 빼고(`stripTitleHeading`), 한글에 붙은 `**굵게**`를 `<strong>`으로 바꾸고(`fixCjkStrong`, 마크다운 규칙상 `**…)**에서`는 굵게로 읽히지 않음), 요약은 요약 칸 → 본문 첫 문단 순으로 160자까지(`openingSummary`).
+- **모집 공고 카드와 상세 페이지:** 목록([src/components/OpeningItem.astro](src/components/OpeningItem.astro))은 카드에 분야·마감일·제목·요약만 보이고, 공개한 공고마다 상세 페이지 `/vacancies/<파일 이름>/`([src/pages/vacancies/[id].astro](src/pages/vacancies/[id].astro))를 만듭니다. 마감된 공고의 상세 페이지는 "마감된 공고"를 보이고, 빌드 뒤 마감일이 지나면 페이지의 스크립트가 같은 일을 합니다. 본문은 다른 글(`.prose` 760px)과 달리 헤더와 같은 폭으로 씁니다. 지원 방법·연락처 칸(`apply`)은 2026-12-21에 관리 화면에서 뺐고, 예전 파일에 값이 남아 있어도 틀은 받기만 하고 사이트에는 나오지 않습니다(입력 검사도 경고하지 않음). 본문 다듬기 규칙은 [src/lib/openings.mjs](src/lib/openings.mjs): 맨 앞 제목 줄이 공고 제목과 같으면 빼고(`stripTitleHeading`), 한글에 붙은 `**굵게**`를 `<strong>`으로 바꾸고(`fixCjkStrong`, 마크다운 규칙상 `**…)**에서`는 굵게로 읽히지 않음), 요약은 요약 칸 → 본문 첫 문단 순으로 160자까지(`openingSummary`).
 - **검색·공유 정보:** 문구와 규칙은 `src/lib/seo.mjs` 한 곳에 있고 모든 페이지의 머리(`src/layouts/Base.astro`)가 씁니다. sitemap은 `src/pages/`에서 저절로 만들어지고 404와 관리 화면은 빠집니다. 관리 화면은 robots.txt로 막지 않고 `noindex`로 뺍니다. 페이지 설명은 내용에서 읽어 만들므로 내용이 바뀌면 함께 바뀝니다. 공유 그림은 `src/assets/images/logo/lab-logo.jpg`. 새 페이지는 `<Base title="…" description="…">`으로 넘깁니다.
 - **이미지:** 원본은 `src/assets/images/`에 두고 줄이지 않습니다. 내용 파일에는 `/images/team/kim.jpg`처럼 적고(관리 화면이 이렇게 저장), 빌드할 때 크기별 WebP를 만듭니다([src/components/Photo.astro](src/components/Photo.astro), [src/lib/images.ts](src/lib/images.ts)). 페이지에는 `<img>` 대신 `<Photo>`를 씁니다.
 - **순서 목록:** 구성원(`settings/team.yml`)과 연구 이미지(`settings/research_order.yml`)는 파일 이름 목록으로 순서를 정하고, 목록에 없는 새 항목은 끝에 붙습니다(`sortMembers`, `sortResearch`).

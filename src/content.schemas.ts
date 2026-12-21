@@ -43,7 +43,7 @@ export const shapes = {
     summary: z.string().optional(), // 목록 카드에 보일 짧은 요약. 비우면 본문 첫 문단을 잘라 씀
     position: z.enum(positions).default(DEFAULT_POSITION),
     deadline: z.coerce.date().optional(), // 비우면 상시 모집
-    apply: z.string().optional(), // 비우면 사이트 대표 이메일로 안내
+    apply: z.string().optional(), // 예전 "지원 방법·연락처" 칸. 관리 화면에서 뺐고 사이트에 나오지 않음(예전 파일을 위해 받기만 함)
     published: z.boolean().optional().default(true),
   },
 
