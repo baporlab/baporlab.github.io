@@ -197,11 +197,11 @@ curl -sL "https://unpkg.com/@sveltia/cms@$V/dist/sveltia-cms.js" | openssl dgst 
 **검사** (코드를 고친 뒤 올리기 전에)
 
 ```bash
-npm run verify     # 아래 네 가지를 차례로 실행
+npm run verify     # 아래 네 가지를 차례로 실행 (빌드가 먼저라 새로 받은 폴더에서도 통과)
 npm run lint       # 코드 검사 (ESLint)
 npm run typecheck  # 타입 검사 (astro check)
-npm test           # 테스트 전체 (아래 "테스트")
-npm run build      # 콘텐츠 검사 + 빌드
+npm run build      # 콘텐츠 검사 + 빌드 (dist/를 만듦)
+npm test           # 테스트 전체 (아래 "테스트", dist/를 읽는 것도 있음)
 ```
 
 **푸시 전 자동 점검:** 저장소를 받은 뒤 한 번 `npm run hooks`를 실행해 두면, `git push` 할 때마다 `npm run verify`가 먼저 돌고 실패하면 푸시되지 않습니다([.githooks/pre-push](.githooks/pre-push)).
