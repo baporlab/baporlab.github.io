@@ -28,9 +28,20 @@ test('배포: 푸시로 실행되는 브랜치는 master뿐이다 (개발 브랜
 });
 
 test('배포: 실제 사이트에 올리는 단계는 master에서만, PR이 아닐 때만 실행된다', () => {
-  assert.equal(wf.jobs.deploy.if, MASTER_ONLY);
+  assert.ok(wf.jobs.deploy.if.includes(MASTER_ONLY));
   assert.equal(step('upload-pages-artifact').if, MASTER_ONLY);
   assert.deepEqual([wf.jobs.deploy.needs].flat(), ['build'], '빌드가 성공해야 배포합니다');
+  // 앞의 작업(due 등)이 건너뛰어져도 배포해야 하므로, 기본 success() 대신 빌드 결과를 직접 봅니다.
+  assert.match(wf.jobs.deploy.if, /!cancelled\(\)/);
+  assert.match(wf.jobs.deploy.if, /needs\.build\.result == 'success'/);
+});
+
+test('조건: 앞 작업이 건너뛰어질 수 있는 작업은 모두 상태 함수(!cancelled())로 조건을 직접 정한다', () => {
+  // 조건에 상태 함수가 없으면 GitHub이 success()를 붙여, 앞쪽 어느 작업이든 건너뛰어지면 이 작업도 건너뜁니다.
+  for (const [name, job] of Object.entries(wf.jobs)) {
+    if (!job.needs) continue;
+    assert.match(String(job.if ?? ''), /!cancelled\(\)|always\(\)/, `${name}: 앞 작업이 건너뛰어지면 함께 건너뜁니다`);
+  }
 });
 
 test('권한: 기본은 읽기만이고, 쓰기 권한은 master에서만 도는 작업에만 있다', () => {

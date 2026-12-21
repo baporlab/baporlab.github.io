@@ -141,7 +141,9 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    # 앞쪽 due는 예약 실행 때만 돌아 평소에는 건너뛰어집니다(skipped). 조건을 비워 두면 기본 success()가 그 건너뜀까지 보고
+    # 배포를 건너뛰므로, 빌드가 성공했는지를 직접 봅니다.
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
