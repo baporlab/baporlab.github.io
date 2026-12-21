@@ -150,7 +150,7 @@ eslint.config.mjs          코드 검사(ESLint) 설정
 
 **의존성 덮어쓰기:** `package.json`의 `overrides`로 css-what을 8.1.0 이상으로 올려 둡니다(Astro → svgo가 쓰는 취약한 7.0.0 대신). Astro가 고쳐진 판을 직접 쓰게 되면 지워도 됩니다. 확인: `npm audit`, [tests/deps.test.mjs](tests/deps.test.mjs).
 
-**Node.js 버전:** 개발과 배포 모두 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. `package.json`의 `engines`도 24 이상이고, [.npmrc](.npmrc)의 `engine-strict` 때문에 다른 버전에서는 `npm install`·`npm ci`가 멈춥니다.
+**Node.js 버전:** 개발과 배포 모두 24를 씁니다([.nvmrc](.nvmrc), 배포도 이 파일을 읽습니다). nvm을 쓰면 `nvm use`로 맞춰집니다. `package.json`의 `engines`는 24.16.0 이상이고(코드 검사 도구 `eslint-plugin-astro`가 24에서는 24.16.0부터 지원), [.npmrc](.npmrc)의 `engine-strict` 때문에 다른 버전에서는 `npm install`·`npm ci`가 멈춥니다.
 
 **로컬 실행**
 
@@ -201,11 +201,11 @@ curl -sL "https://unpkg.com/@sveltia/cms@$V/dist/sveltia-cms.js" | openssl dgst 
 **검사** (코드를 고친 뒤 올리기 전에)
 
 ```bash
-npm run verify     # 아래 네 가지를 차례로 실행 (빌드가 먼저라 새로 받은 폴더에서도 통과)
+npm run verify     # 아래 네 가지를 차례로 실행
 npm run lint       # 코드 검사 (ESLint)
 npm run typecheck  # 타입 검사 (astro check)
-npm run build      # 콘텐츠 검사 + 빌드 (dist/를 만듦)
-npm test           # 테스트 전체 (아래 "테스트", dist/를 읽는 것도 있음)
+npm run build      # 콘텐츠 검사 + 빌드
+npm test           # 테스트 전체 (아래 "테스트")
 ```
 
 **푸시 전 자동 점검:** 저장소를 받은 뒤 한 번 `npm run hooks`를 실행해 두면, `git push` 할 때마다 `npm run verify`가 먼저 돌고 실패하면 푸시되지 않습니다([.githooks/pre-push](.githooks/pre-push)).

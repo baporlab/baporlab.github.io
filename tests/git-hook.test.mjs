@@ -64,7 +64,7 @@ test('package.json: hook을 켜는 명령(npm run hooks)과 한 번에 점검하
   for (const part of ['lint', 'typecheck', 'test', 'build']) assert.ok(pkg.scripts.verify.includes(part), `verify에 ${part}가 빠졌습니다`);
 });
 
-test('package.json: verify는 빌드를 테스트보다 먼저 한다 (dist/가 없는 새 폴더에서도 통과)', () => {
+test('package.json: verify는 빌드(콘텐츠 검사)를 테스트보다 먼저 한다', () => {
   const steps = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts.verify.split('&&').map((s) => s.trim());
   assert.ok(steps.indexOf('npm run build') >= 0 && steps.indexOf('npm run build') < steps.indexOf('npm test'), `verify 순서: ${steps.join(' → ')}`);
 });

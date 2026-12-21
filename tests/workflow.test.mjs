@@ -2,6 +2,7 @@
 // GitHub에서만 도는 파일이라 로컬에서 실행해 볼 수 없습니다. 대신 지켜야 할 조건을 여기서 확인합니다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'yaml';
@@ -121,6 +122,17 @@ test('보안: 모든 워크플로의 Actions는 커밋 SHA(40자리)로 고정�
     const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^\s*(-\s+)?uses:/.test(l));
     assert.ok(lines.length > 0, `${f}: uses가 없습니다`);
     for (const l of lines) assert.match(l, /uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${f}: ${l.trim()}`);
+  }
+});
+
+test('Node 버전: package.json engines의 최소 버전이 설치되는 모든 의존성의 Node 요구 범위를 만족한다 (engine-strict라 어긋나면 설치가 멈춤)', () => {
+  const semver = createRequire(path.join(ROOT, 'package.json'))('semver');
+  const min = semver.minVersion(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).engines.node);
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+  for (const [name, p] of Object.entries(lock.packages)) {
+    const range = p.engines?.node;
+    if (!name || p.optional || typeof range !== 'string') continue; // 선택 의존성(다른 OS용)은 맞지 않으면 건너뜀
+    assert.ok(semver.satisfies(min, range), `${name}: Node ${range}를 요구하는데 engines 최소 버전은 ${min}입니다`);
   }
 });
 

@@ -12,7 +12,9 @@ const quoted = [...agents.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 test('AGENTS.md에 적은 파일과 폴더가 모두 있다', () => {
   const paths = quoted.filter((q) => /^[\w.-]+(\/[\w.-]*)*$/.test(q) && (q.includes('/') || /\.\w+$/.test(q)));
   assert.ok(paths.length >= 10, '파일 경로를 찾지 못했습니다');
-  for (const p of paths) assert.ok(fs.existsSync(path.join(ROOT, p)), `AGENTS.md: ${p} 가 없습니다`);
+  // 빌드·설치 때 생기는 폴더는 새로 받은 폴더에는 없으므로 검사하지 않습니다.
+  const generated = /^(dist|node_modules|\.astro)(\/|$)/;
+  for (const p of paths.filter((q) => !generated.test(q))) assert.ok(fs.existsSync(path.join(ROOT, p)), `AGENTS.md: ${p} 가 없습니다`);
 });
 
 test('AGENTS.md에 적은 npm 명령이 package.json에 있다', () => {
