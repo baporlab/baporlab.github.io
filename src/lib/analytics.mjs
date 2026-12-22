@@ -9,7 +9,7 @@
 // 개인정보: GA4는 IP 주소를 저장하지 않습니다(따로 익명 설정 불필요). 광고용 Google 신호와 광고 맞춤 설정은 끕니다.
 
 /** 측정 ID. 예: 'G-ABC123XYZ'. 비워 두면 Google Analytics를 쓰지 않습니다. */
-export const GA_MEASUREMENT_ID = '';
+export const GA_MEASUREMENT_ID = 'G-JPZLYS0EG0';
 
 export const GA_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
 
