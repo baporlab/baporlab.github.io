@@ -80,6 +80,7 @@ h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-bottom: .5rem; border-bo
 .footer-logo { max-width: 180px; margin-bottom: 8px; }
 .footer-label { font-weight: 700; margin-bottom: 4px; }
 .site-footer p { margin: 4px 0; }
+.footer-note { font-size: .8rem; }
 @media (max-width: 760px) { .footer-inner { grid-template-columns: 1fr; } }
 
 /* ---------- home ---------- */

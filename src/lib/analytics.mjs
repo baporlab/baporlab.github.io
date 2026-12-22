@@ -17,13 +17,29 @@ export const GA_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
 export const GA_CONFIG = Object.freeze({ allow_google_signals: false, allow_ad_personalization_signals: false });
 
 /**
+ * 쓰기로 정한 측정 ID. 비었거나 모양이 틀리면 ''.
+ * @param {Record<string, string | undefined>} env
+ */
+function configuredId(env) {
+  const id = String(env.GA_MEASUREMENT_ID ?? GA_MEASUREMENT_ID).trim();
+  return GA_ID_PATTERN.test(id) ? id : '';
+}
+
+/**
+ * 페이지 맨 아래(footer)에 방문 통계 안내 문구를 보일지. 측정 ID가 있으면 보이고, 비우면 문구도 함께 사라집니다.
+ * 추적 코드와 달리 내 컴퓨터에서도 보입니다(화면을 미리 볼 수 있게).
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const showAnalyticsNotice = (env = globalThis.process?.env ?? {}) => configuredId(env) !== '';
+
+/**
  * 이 빌드에 넣을 측정 ID. 넣지 않으면 ''.
  * 환경값 GA_MEASUREMENT_ID가 있으면 위 값 대신 씁니다(시험용). ANALYTICS=1이면 내 컴퓨터 빌드에도 넣습니다(확인용).
  * @param {{ prod: boolean, env?: Record<string, string | undefined> }} options
  */
 export function analyticsId({ prod, env = globalThis.process?.env ?? {} }) {
-  const id = String(env.GA_MEASUREMENT_ID ?? GA_MEASUREMENT_ID).trim();
-  if (!prod || !GA_ID_PATTERN.test(id)) return '';
+  const id = configuredId(env);
+  if (!prod || !id) return '';
   if (env.GITHUB_ACTIONS !== 'true' && env.ANALYTICS !== '1') return '';
   return id;
 }
