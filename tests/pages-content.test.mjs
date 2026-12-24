@@ -1,9 +1,13 @@
 // 기능: 내용에 따라 페이지가 달라지는 부분 — 시험용 내용을 넣은 임시 복사본을 빌드해 확인합니다(실제 내용은 건드리지 않음)
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { buildSite, removeSite, tags, textOf } from './helpers.mjs';
+import { ROOT, buildSite, removeSite, tags, textOf } from './helpers.mjs';
 
 const P = 'src/content/publications';
+// 시험용 구성원 사진: 연구실 로고 뒤에 이름을 덧붙여 씁니다(내용이 똑같으면 빌드가 한 파일로 합쳐 이름으로 찾을 수 없음).
+const photo = (name) => Buffer.concat([fs.readFileSync(path.join(ROOT, 'src/assets/images/logo/lab-logo.jpg')), Buffer.from(name)]);
 let site;
 before(() => {
   site = buildSite({
@@ -19,6 +23,12 @@ before(() => {
     [`${P}/zz-test-quiet.yml`]: 'doi: 10.9999/zz-test-quiet\ntitle: ZZ 조용한 시험 논문\ndate: 2099-01-03\nnews: false\n',
     // 사진이 없는 구성원, 직책 두 줄
     'src/content/members/zz-test.yml': 'name: ZZ시험\ngroup: alumni\nrole: 첫째 줄 / 둘째 줄\norder: 1\n',
+    // 퇴사로 표시한 구성원(순서 목록에도 남아 있음)과 표시를 끈 구성원
+    'src/content/members/zz-left.yml': 'name: ZZ퇴사\ngroup: researcher\nrole: ZZ Left Role\nphoto: /images/team/zz-left-photo.jpg\nemail: zz-left@example.org\nleft: true\n',
+    'src/content/members/zz-stay.yml': 'name: ZZ재직\ngroup: researcher\nrole: ZZ Stay Role\nphoto: /images/team/zz-stay-photo.jpg\nleft: false\n',
+    'src/content/settings/team.yml': 'order:\n  - zz-left\n  - zz-stay\n',
+    'src/assets/images/team/zz-left-photo.jpg': photo('zz-left'),
+    'src/assets/images/team/zz-stay-photo.jpg': photo('zz-stay'),
     // 링크가 없는 뉴스, 본문에 굵은 글씨
     'src/content/news/2099-01-01-zz.md': '---\ntitle: ZZ 시험 소식\ndate: 2099-01-01\ncategory: award\n---\n\n본문의 **굵은 글씨**\n',
   });
@@ -84,4 +94,13 @@ test('구성원: 사진이 없으면 빈 자리 표시가 나오고, 직책의 /
   assert.match(card, /class="photo placeholder"/);
   assert.match(html, /첫째 줄\s*<br>\s*둘째 줄/);
   assert.match(html, /<h2 id="alumni"[^>]*>Alumni<\/h2>/, '졸업생이 생기면 Alumni 구분이 나타납니다');
+});
+
+test('구성원: 퇴사로 표시하면 이름·직책·이메일·사진이 배포본 어디에도 없고, 표시를 끄면 나온다', () => {
+  const files = fs.readdirSync(site.dist, { recursive: true });
+  const text = files.filter((f) => /\.(html|xml|json|txt)$/.test(f)).map((f) => fs.readFileSync(path.join(site.dist, f), 'utf8')).join('\n');
+  for (const s of ['ZZ퇴사', 'ZZ Left Role', 'zz-left']) assert.ok(!text.includes(s), `퇴사한 구성원의 정보가 나왔습니다: ${s}`);
+  assert.deepEqual(files.filter((f) => f.includes('zz-left')), [], '퇴사한 구성원의 사진 파일이 배포본에 있습니다');
+  assert.ok(site.page('/team/').includes('ZZ재직'));
+  assert.ok(site.page('/team/').includes('zz-stay-photo'), '재직 중인 구성원의 사진이 없습니다');
 });

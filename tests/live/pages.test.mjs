@@ -36,7 +36,10 @@ const publications = uniqueByDoi(
 );
 const news = load('news');
 // 구성원은 파일 이름이 id입니다(사이트의 순서 목록 settings/team.yml이 이 이름을 씀).
-const members = readContent('members').map((e) => ({ ...schemas.members.parse(e.data), id: e.file.replace(/^members\/|\.ya?ml$/g, '') }));
+// 퇴사로 표시한 사람은 사이트에 나오지 않으므로 뺍니다.
+const members = readContent('members')
+  .map((e) => ({ ...schemas.members.parse(e.data), id: e.file.replace(/^members\/|\.ya?ml$/g, '') }))
+  .filter((m) => !m.left);
 const teamOrder = settings.team?.order ?? [];
 // 연구 이미지도 파일 이름이 id입니다(사이트의 순서 목록 settings/research_order.yml이 이 이름을 씀).
 const research = readContent('research').map((e) => ({ ...schemas.research.parse(e.data), id: e.file.replace(/^research\/|\.ya?ml$/g, '') }));

@@ -122,9 +122,12 @@ export async function getOpenings(now = new Date()) {
   return { open, closed };
 }
 
-/** 구성원: 직책 등급 순, 같은 등급 안에서는 사이트 설정 → 구성원 순서(team.yml) 순, 거기 없는 사람은 그 등급 끝 */
+/**
+ * 구성원: 직책 등급 순, 같은 등급 안에서는 사이트 설정 → 구성원 순서(team.yml) 순, 거기 없는 사람은 그 등급 끝.
+ * 퇴사로 표시한 사람(left)은 뺍니다. 파일은 남아 있어 표시를 끄면 다시 나옵니다.
+ */
 export async function getMembers() {
-  const all = await getCollection('members');
+  const all = await getCollection('members', (e) => !e.data.left);
   const order = (await getEntry('team', 'team'))?.data.order ?? [];
   return sortMembers(all.map((e) => ({ ...e.data, id: e.id })), order);
 }

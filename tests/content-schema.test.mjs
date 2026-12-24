@@ -37,6 +37,12 @@ test('구성원: 이름과 구분이 꼭 있어야 하고, 목록에 없는 구�
   assert.equal(schemas.members.safeParse({ name: '김', group: 'visitor' }).success, false);
 });
 
+test('구성원: 퇴사 칸이 없거나 비어 있으면 퇴사가 아니다 (칸이 생기기 전 파일)', () => {
+  const left = (extra) => schemas.members.parse({ name: '김', group: 'researcher', ...extra }).left;
+  for (const extra of [{}, { left: '' }, { left: null }, { left: false }]) assert.equal(left(extra), false, JSON.stringify(extra));
+  assert.equal(left({ left: true }), true);
+});
+
 test('연구 이미지: 이미지가 꼭 있어야 한다', () => {
   assert.equal(schemas.research.safeParse({ image: '/images/research/r.png' }).success, true);
   assert.equal(schemas.research.safeParse({ title: '설명만' }).success, false);

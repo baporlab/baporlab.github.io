@@ -65,6 +65,12 @@ test('구성원 이름이 없거나 사진 파일이 없으면 막는다', () =>
   assert.match(r.err, /사진 파일을 찾을 수 없습니다/);
 });
 
+test('구성원 퇴사 표시가 true·false가 아니면 막고, 비워 두면 통과한다', () => {
+  const left = (value) => check({ 'src/content/members/kim.yml': `name: 김\ngroup: researcher\nleft: ${value}\n` });
+  assert.match(left('"true"').err, /퇴사 표시는 true 또는 false/);
+  for (const ok of ['true', 'false', "''", '']) assert.equal(left(ok).code, 0, ok);
+});
+
 test('사진이 없는 구성원과 외부 주소 사진은 통과한다', () => {
   assert.equal(check({ 'src/content/members/kim.yml': 'name: 김\ngroup: researcher\n' }).code, 0);
   assert.equal(check({ 'src/content/members/kim.yml': 'name: 김\nphoto: https://example.org/kim.jpg\n' }).code, 0);

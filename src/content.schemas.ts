@@ -58,6 +58,8 @@ export const shapes = {
     role: z.string().optional().default(''),
     photo: z.string().optional(),
     email: z.string().optional(),
+    // 퇴사 표시. 켜면 사이트에 나오지 않고 파일(정보)은 남습니다. 칸이 없는 예전 파일은 "퇴사 아님"입니다.
+    left: z.boolean().optional().default(false),
     // 예전 "표시 순서" 숫자. 이제 쓰지 않고(순서는 직책과 settings/team.yml로 정함), 남아 있는 파일을 위해 받기만 합니다.
     order: z.number().optional(),
   },

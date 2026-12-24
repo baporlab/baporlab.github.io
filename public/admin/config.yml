@@ -219,7 +219,7 @@ collections:
     label: 구성원
     label_singular: 구성원
     description: >-
-      졸업·퇴사한 분은 삭제하지 말고 "구분"을 "졸업생"으로 바꾸면 Alumni 목록으로 옮겨집니다.
+      졸업한 분은 "구분"을 "졸업생"으로 바꾸면 Alumni 목록으로 옮겨지고, 퇴사한 분은 "퇴사"를 켜면 홈페이지에서 빠집니다. 삭제하지 않아도 됩니다.
       사이트에서는 직책 순(교수 → 박사후연구원·연구교수 → 박사과정 → 석사과정 → 학부생·인턴 → 연구원 → 행정)으로 자동 정렬되고,
       새로 넣은 분은 같은 직책의 맨 끝에 나옵니다. 같은 직책 안의 순서는 "사이트 설정 → 구성원 순서"에서 끌어서 바꿉니다.
     folder: src/content/members
@@ -239,6 +239,8 @@ collections:
         direction: ascending
     view_groups:
       - { label: 구분, field: group }
+    view_filters:
+      - { label: 퇴사한 분만, field: left, pattern: true }
     fields:
       - name: name
         label: 이름
@@ -265,6 +267,12 @@ collections:
         label: 이메일 (선택)
         widget: string
         required: false
+      - name: left
+        label: 퇴사 (홈페이지에서 숨김)
+        widget: boolean
+        required: false
+        default: false
+        hint: 켜면 Team 페이지에 나오지 않습니다. 정보와 사진은 지워지지 않으니 나중에 다시 끌 수 있습니다. (공개된 GitHub 저장소에는 그대로 보입니다.)
 
   # ───────────────────────── 연구 ─────────────────────────
   - name: research

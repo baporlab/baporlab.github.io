@@ -104,6 +104,9 @@ for (const { file, data } of load('src/content/members')) {
   if (!imageExists(data.photo)) errors.push(`${file}: 사진 파일을 찾을 수 없습니다 (${data.photo}).`);
   warnImageType(file, data.photo);
   if (data.email && !looksLikeEmail(data.email)) warnings.push(`${file}: 이메일 주소 모양이 아닙니다 (${data.email}).`);
+  if (data.left != null && data.left !== '' && typeof data.left !== 'boolean') {
+    errors.push(`${file}: 퇴사 표시는 true 또는 false 여야 합니다 (${data.left}).`);
+  }
 }
 
 // 구성원 순서 목록(사이트 설정 → 구성원 순서): 지운 구성원이 남아 있거나 같은 사람이 두 번 있으면 알림 (사이트는 무시하고 그려짐)

@@ -122,6 +122,13 @@ test('관리 화면: 구성원은 숫자로 순서를 넣지 않고, 구성원 �
   assert.deepEqual(schemas.team.parse({}).order, []);
 });
 
+test('관리 화면: 구성원의 퇴사 스위치는 꺼진 채로 시작하고, 퇴사한 분만 골라 볼 수 있다', () => {
+  const left = field('members', 'left');
+  assert.equal(left.widget, 'boolean');
+  assert.equal(left.default, false, '새 구성원이 처음부터 숨겨지면 안 됩니다');
+  assert.ok(collection('members').view_filters.some((f) => f.field === 'left' && f.pattern === true));
+});
+
 test('관리 화면: 연구 이미지는 숫자로 순서를 넣지 않고, 연구 이미지 순서 목록에서 끌어서 정한다', () => {
   assert.equal(collection('research').fields.find((f) => f.name === 'order'), undefined, '연구 이미지 폼에 숫자 순서 칸이 남아 있습니다');
   assert.ok(!collection('research').summary.includes('order'), '목록 요약에 옛 순서 숫자가 남아 있습니다');

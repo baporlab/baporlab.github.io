@@ -73,7 +73,9 @@
   - 같은 직책 안의 순서는 **사이트 설정 → 구성원 순서**에서 바꿉니다. 이름 줄의 손잡이를 끌어 옮긴 뒤 **저장**합니다.
   - 새 구성원의 자리를 바꾸려면 그 화면 맨 아래 **추가**로 넣은 뒤 끌어 옮깁니다.
   - 직책을 바꾸면(예: 석사과정 → 박사과정) 자리는 알아서 옮겨집니다.
-- **졸업·퇴사:** 지우지 말고 **구분**을 **졸업생 (Alumni)** 으로 바꿉니다. Team 페이지의 Alumni 목록으로 옮겨집니다.
+- **졸업:** 지우지 말고 **구분**을 **졸업생 (Alumni)** 으로 바꿉니다. Team 페이지의 Alumni 목록으로 옮겨집니다.
+- **퇴사:** 지우지 말고 맨 아래 **퇴사 (홈페이지에서 숨김)** 를 켜고 **저장**합니다. Team 페이지에서 빠지지만 정보와 사진은 그대로 남아, 끄면 다시 나옵니다. 홈페이지에서만 빠지고, 공개된 GitHub 저장소에는 정보와 사진 파일이 그대로 보입니다.
+  - 퇴사한 분만 모아 보려면 구성원 목록의 필터에서 **퇴사한 분만**을 고릅니다. **구성원 순서**에 남아 있는 이름은 그대로 두어도 됩니다.
 
 ### 1-5. 모집 공고 (Join us)
 
@@ -196,6 +198,7 @@ scripts/check-content.mjs    빌드 전 입력 검사 (오류는 배포를 막�
 scripts/check-links.mjs      외부 링크·DOI 확인 (매주)
 scripts/scheduled-openings.mjs  공고 예약 게시: 다시 빌드할 때인지 판단 (매시간)
 scripts/dev-admin.mjs        개발용 관리 화면 (/admin-dev/, 개발 서버에서만)
+scripts/unused-images.mjs    빌드 뒤 배포본에서 쓰지 않는 이미지 원본 지우기
 tests/                       테스트 (3-3)
 .github/workflows/           deploy.yml (배포), links.yml (링크 검사)
 .githooks/pre-push           푸시 전 점검
@@ -253,6 +256,7 @@ node --test tests/fill-doi.test.mjs   # 파일 하나만
 | `crossref.test.mjs` | 관리 화면 논문 입력 돕기 (가짜 응답) |
 | `news-summary.test.mjs` | 뉴스 링크 요약 서버 (가짜 GitHub·기사·Claude) |
 | `pages-content.test.mjs` | 시험용 내용을 넣었을 때 페이지가 맞게 바뀌는지 |
+| `unused-images.test.mjs` | 배포본에서 쓰지 않는 이미지만 지우고 쓰는 이미지는 남기는지 |
 | `openings.test.mjs` | 모집 공고와 마감 판정 |
 | `analytics.test.mjs` | 방문 통계 추적 코드가 배포 빌드의 공개 페이지에만 들어가고 관리 화면·내 컴퓨터 빌드에는 없는지, footer 안내 문구가 측정 ID가 있을 때만 나오는지 |
 | `scheduled-openings.test.mjs` | 공고 예약 게시: 게시 시작일 전 공고가 빌드 결과에 없는지, 예약 실행이 다시 빌드할 때를 맞게 고르는지, 게시일 |
